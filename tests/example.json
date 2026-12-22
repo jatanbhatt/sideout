@@ -1,0 +1,170 @@
+{
+  "id": "finals",
+  "title": "Harbor vs Summit \u00b7 Demo",
+  "date": "2026-06-14",
+  "duration": 110,
+  "approved": true,
+  "status": "saved",
+  "version": "demo",
+  "reels": [],
+  "players": [
+    {
+      "id": "p1",
+      "name": "Alex",
+      "role": "Setter",
+      "look": "white jersey 4"
+    },
+    {
+      "id": "p2",
+      "name": "Sam",
+      "role": "Outside",
+      "look": "white jersey 6"
+    },
+    {
+      "id": "p3",
+      "name": "Jo",
+      "role": "Libero",
+      "look": "blue jersey 3"
+    }
+  ],
+  "rallies": [
+    {
+      "s": 1,
+      "t": 3,
+      "w": "W",
+      "serve": "them",
+      "events": [
+        [
+          3.0,
+          "p3",
+          "p3"
+        ],
+        [
+          4.2,
+          "p1",
+          "s3"
+        ],
+        [
+          5.4,
+          "p2",
+          "k"
+        ]
+      ]
+    },
+    {
+      "s": 1,
+      "t": 20,
+      "w": "L",
+      "serve": "us",
+      "events": [
+        [
+          20.0,
+          "p1",
+          "x"
+        ]
+      ]
+    },
+    {
+      "s": 1,
+      "t": 35,
+      "w": "W",
+      "serve": "them",
+      "events": [
+        [
+          35.0,
+          "p2",
+          "p2"
+        ],
+        [
+          36.2,
+          "p1",
+          "s2"
+        ],
+        [
+          37.4,
+          "p2",
+          "h"
+        ],
+        [
+          38.6,
+          "p3",
+          "d"
+        ],
+        [
+          39.8,
+          "p1",
+          "s3"
+        ],
+        [
+          41.0,
+          "p2",
+          "k"
+        ]
+      ]
+    },
+    {
+      "s": 1,
+      "t": 53,
+      "w": "W",
+      "serve": "us",
+      "events": [
+        [
+          53.0,
+          "p2",
+          "a"
+        ]
+      ]
+    },
+    {
+      "s": 1,
+      "t": 70,
+      "w": "L",
+      "serve": "us",
+      "events": [
+        [
+          70.0,
+          "p2",
+          "v"
+        ],
+        [
+          71.2,
+          "p3",
+          "d"
+        ],
+        [
+          72.4,
+          "p1",
+          "s2"
+        ],
+        [
+          73.6,
+          "p2",
+          "e"
+        ]
+      ]
+    },
+    {
+      "s": 1,
+      "t": 90,
+      "w": "W",
+      "serve": "them",
+      "events": [
+        [
+          90.0,
+          "p3",
+          "p1"
+        ],
+        [
+          91.2,
+          "p1",
+          "s1"
+        ],
+        [
+          92.4,
+          "p2",
+          "k"
+        ]
+      ]
+    }
+  ]
+}

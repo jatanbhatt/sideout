@@ -1,0 +1,24 @@
+{
+  "actions": {
+    "k": "Kill",
+    "h": "Attack returned",
+    "e": "Attack error",
+    "b": "Point block",
+    "a": "Ace",
+    "v": "Serve in play",
+    "x": "Serve error",
+    "d": "Dig",
+    "c": "Cover",
+    "f": "Free ball / control",
+    "u": "Unclear outcome",
+    "s1": "Set · recovery",
+    "s2": "Set · adjusted",
+    "s3": "Set · in rhythm",
+    "p0": "Reception error",
+    "p1": "Pass · limited",
+    "p2": "Pass · playable",
+    "p3": "Pass · on target",
+    "s0": "Set fault"
+  },
+  "times": []
+}
