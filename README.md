@@ -16,14 +16,16 @@ Open [the local demo](http://127.0.0.1:4188) and try the match table, filters, p
 
 ## Work on a change
 
-1. Clone the private repository using your own GitHub account. Create a branch such as `git switch -c feature/serve-chart`.
-2. Open that folder in Codex. Describe the change, use the demo for feedback and run the tests.
-3. Push the branch and open a pull request into `main`. Include a screenshot with fictional data for layout changes.
-4. Have the owner review and merge. Vercel runs the tests and deploys successful builds of `main`. Check the deployment using the [release guide](DEPLOYMENT.md).
+**Michael's ready PRs can go live automatically.** See [agent instructions](AGENTS.md) and [how releases work](DEPLOYMENT.md) before opening a PR.
+
+1. Pull the latest `main` and create a branch in this repository, for example `git switch -c feature/serve-chart`.
+2. Use the demo to try your changes. Run the web and companion checks below. Use fictional data in screenshots.
+3. Push your branch and open a **draft** PR into `main`. Resolve any conflicts while it is still a draft.
+4. When ready to publish, choose **Ready for review**. For PRs by `mgmmavely`, passing Sideout CI can trigger a cloud merge and a production deployment without another click. Other contributors should coordinate a merge with the owner.
 
 A starting prompt for your own session follows.
 
-> Work on this Sideout checkout. Ask me what I want to change, who should see it and what a successful result looks like. Wait for my answers. Use a feature branch and fictional data. Keep existing video links, role boundaries, calculations and phone layouts working. Run the relevant tests, show the changes and prepare a pull request. Leave production alone.
+> Work on this Sideout checkout. Ask me what I want to change, who should see it and what a successful result looks like. Wait for my answers. Use a feature branch and fictional data. Keep existing video links, role boundaries, calculations and phone layouts working. Run the relevant tests, show the changes and prepare a draft pull request. Keep it in draft until I ask to ship.
 
 ## Find the code
 
@@ -35,6 +37,7 @@ A starting prompt for your own session follows.
 | `companion/` | Local video analysis, tagging and reel creation |
 | `site/tests/` and `tests/` | Fictional sample and regression tests |
 | `tools/` | Demo server |
+| [`ops/sideout-merge/`](ops/sideout-merge/README.md) | Reference source and tests for the independently deployed merge service |
 
 For the full framework build, run these from the root.
 
@@ -53,7 +56,7 @@ Use Python 3.12. Stop any other Sideout helper on port 18764 first. The helper r
 ```sh
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r companion/requirements.txt
-.venv/bin/python tests/companion_test.py
+.venv/bin/python -m unittest discover -s tests -p '*_test.py' -v
 .venv/bin/python companion/scorer.py
 ```
 
