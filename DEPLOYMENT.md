@@ -6,6 +6,8 @@ The Next.js project uses the `site` directory, the default Next.js build setting
 
 ## Release
 
+Vercel watches the private repository. A push or merge to `main` triggers a production build. Friends can submit pull requests on GitHub. On the [Hobby plan](https://vercel.com/docs/deployments/troubleshoot-project-collaboration), the deploying commit author must own the Vercel team. Have the owner review changes and create the merge commit using their linked GitHub account. Check the commit author and the Vercel deployment status, especially when a contributor authored the last commit.
+
 Run these checks from the repository root with Node 24 and npm.
 
 ```sh
@@ -17,7 +19,7 @@ npm run build
 
 Each Vercel build runs the stats and UI regression tests before compiling Next.js. A failed build leaves the previous deployment active. The companion test is separate. Follow the Python setup in the [README](README.md).
 
-For an owner-controlled deployment, check out the reviewed main commit, make sure the tree is clean, and run the following from the repository root.
+If the Git integration is unavailable, check out the reviewed main commit, make sure the tree is clean, and run the following from the repository root.
 
 ```sh
 vercel whoami

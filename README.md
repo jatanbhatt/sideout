@@ -7,18 +7,19 @@ A volleyball film room for reviewing match and season stats, grading touches and
 Use Node.js 22.13+ on the 22 LTS line, or Node.js 24 LTS. From this repository's root run the following commands.
 
 ```sh
+npm --prefix site ci
 npm test
 npm run demo
 ```
 
-Open [the local demo](http://127.0.0.1:4188) and try the match table, filters, player details and season summary. Stop the server with Control-C. This demo uses six fictional rallies. It runs without installation or sign-in and has no video files. Restart the demo after editing its source.
+Open [the local demo](http://127.0.0.1:4188) and try the match table, filters, player details and season summary. Stop the server with Control-C. This demo uses six fictional rallies. It runs without production credentials and has no video files. Restart the demo after editing its source.
 
 ## Work on a change
 
 1. Clone the private repository using your own GitHub account. Create a branch such as `git switch -c feature/serve-chart`.
 2. Open that folder in Codex. Describe the change, use the demo for feedback and run the tests.
 3. Push the branch and open a pull request into `main`. Include a screenshot with fictional data for layout changes.
-4. Review and merge. Check the deployment using the [release guide](DEPLOYMENT.md).
+4. Have the owner review and merge. Vercel runs the tests and deploys successful builds of `main`. Check the deployment using the [release guide](DEPLOYMENT.md).
 
 A starting prompt for your own session follows.
 

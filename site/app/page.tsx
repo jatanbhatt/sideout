@@ -7,7 +7,7 @@ async function sendVideo(url:string,file:Blob,onProgress?:(percent:number)=>void
  const key='reels/'+params.get('id')+'/'+params.get('version')+'/'+params.get('player')+'.mp4'
  const result=await upload(key,file,{
   access:'private',contentType:'video/mp4',handleUploadUrl:'/api/upload',
-  headers:{'X-Sideout':'1','Content-Type':'application/json'},
+  headers:{'X-Sideout':'1'},
   multipart:file.size>8*1024*1024,
   onUploadProgress:e=>onProgress?.(Math.round(e.percentage))
  })
