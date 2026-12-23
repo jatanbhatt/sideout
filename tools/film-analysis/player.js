@@ -11,9 +11,13 @@ tabs.className='labLinks'
 tabs.innerHTML='<button data-lab="game">'+playIcon+' Full game video</button>'
 function connectLab(){
  const nav=$('#app nav .pages')
- if(nav&&!nav.contains(tabs))nav.after(tabs)
+ if(!nav||!localMatchActive()){
+  if(tabs.isConnected)tabs.remove()
+  return
+ }
+ if(!tabs.isConnected)nav.after(tabs)
 }
-new MutationObserver(()=>{if(!tabs.isConnected)connectLab()}).observe($('#app'),{childList:true,subtree:true})
+new MutationObserver(connectLab).observe($('#app'),{childList:true,subtree:true})
 connectLab()
 const modes={game:'Full game',setting:'Sets',map:'Court map',court:'Coverage',hitting:'Hitting lab'}
 const options=(arr,val)=>arr.map(([k,n])=>'<option value="'+k+'" '+(k==val?'selected':'')+'>'+escape(n)+'</option>').join('')
@@ -156,6 +160,7 @@ function resetMode(){
  pane.onclick=null;pane.replaceChildren();pane.scrollTop=0
 }
 function startLab(which,config={}){
+ if(!localMatchActive())return
  const first=!chart.open
  resetMode();mode=which;chart.dataset.mode=mode;wideTools();$('#labtitle').textContent='Full game video'
  jump(which==='clips'?'game':which)
@@ -174,7 +179,7 @@ $('#done').onclick=()=>chart.close()
 chart.onclose=()=>{wideState(false);film.pause();resetMode();jump('')}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-lab],[data-do^="watch:"]')
- if(!b)return
+ if(!b||!localMatchActive())return
  // A different game's player (including streamed video) retains its own clock.
  if(!b.dataset.lab&&(b.dataset.do.split(':')[1]!==game.id||game.youtubeId))return
  e.preventDefault();e.stopImmediatePropagation()
@@ -187,6 +192,7 @@ function fullReview(entries,title){
 }
 function checkHash(){
  const h=location.hash.slice(1)
+ if(!localMatchActive())return
  if(h==='consistency'&&modes.setting){startLab('setting');$('#consistency').click();return}
  if(Object.hasOwn(modes,h)||(h==='lost'&&modes.map))startLab(h)
  else if(chart.open)chart.close()

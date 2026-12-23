@@ -44,6 +44,14 @@ class FilmReviewTests(unittest.TestCase):
             self.assertEqual(draft(record)["zone"], zone)
             self.assertEqual(draft(record)["kind"], "candidate")
 
+    def test_host_keeps_control_of_streams_drafts_and_unaligned_video(self):
+        # Without a local playback clock the bundle must exit before touching the DOM.
+        for changes in ({'game': {'youtubeId': 'abc12345678', 'approved': True}},
+                        {'game': {'approved': False}}, {'times': []}, {'times': [[1, 2, 3]]}):
+            seed = {**self.seed, **changes}
+            script = 'const window={SEED:' + json.dumps(seed) + '};' + javascript(self.film)
+            subprocess.run(['node'], input=script, text=True, check=True)
+
     def test_browser_bundle_parses_with_and_without_overlays(self):
         for film in (self.film, {}):
             subprocess.run(["node", "--check"], input=javascript(film), text=True, check=True)

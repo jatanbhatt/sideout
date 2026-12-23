@@ -1,4 +1,8 @@
 const $=s=>document.querySelector(s), {game,actions,times}=window.SEED
+// Leave streams, drafts and games without aligned MP4 timing to the host player.
+if(!game.approved||game.youtubeId||!times?.length||
+   times.length!==game.rallies.filter(r=>r.w!=='R').length)return
+const localMatchActive=()=>$('#games')?.value===game.id
 const escape=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const names=Object.fromEntries(game.players.map(p=>[p.id,p.name]))
 const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
@@ -66,7 +70,7 @@ function runs(rr){
 }
 function enhance(){
  const sheet=$('#matchSheet'),table=$('#matchSheet table.hasFilm')
- if(!sheet||!table||!$('#period')||table.dataset.preview)return
+ if(!localMatchActive()||!sheet||!table||!$('#period')||table.dataset.preview)return
  table.dataset.preview='1'
  const period=+$('#period').value,mode=+$('#mode').value
  const rr=rallies.filter(r=>!period||r.s===period)
