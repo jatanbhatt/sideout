@@ -62,7 +62,7 @@ function scores(g){
 const score=g=>scores(g).map(x=>x[1]+'–'+x[2]).join('   ·   ')
 const tag=(v,t)=>'<div class="number"><span>'+v+'</span><b>'+t+'</b></div>'
 const brand=(action='home')=>'<button class="brand" type="button" data-do="'+E(action)+'" aria-label="Sideout home" title="Match overview"><svg width="34" height="34" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#103a32"/><g fill="none" stroke-width="2.3" stroke="#c6ff62"><circle cx="18" cy="18" r="12"/><path d="M18 18Q15 11 20 6 M18 18Q26 17 29 23 M18 18 Q14 25 7 23 M8 12Q9 17 12 20 M23 8Q21 10 21 13 M16 29 Q22 27 24 24"/></g></svg><span>Sideout</span></button>'
-const guideLink='<a class="buildLink" href="'+(onMac?'https://sideout.jadekid512.chatgpt.site':'')+'/build" target="_blank" rel="noopener">Build your own</a>'
+const guideLink='<a class="buildLink" href="'+(onMac?'https://sideout-film.vercel.app':'')+'/build" target="_blank" rel="noopener">Build your own</a>'
 function renderStats(body){
  const main=app.querySelector?.('#matchSheet')
  if(main)main.innerHTML=body
@@ -97,7 +97,7 @@ function paint(){
  (season?'<h2>Match history</h2>'+table(['Match','Date','Set scores','Kills','Hit %','Aces','Digs'],gs.map(x=>{const n=stats(x.rallies.filter(r=>r.w!=='R'));return [button(x.title,'open:'+x.id,'name'),E(display(x.date)),score(x),n.v('k'),n.hit,n.v('a'),n.v('d')]})):'')+
  '<details><summary>Pass quality and rally results</summary>'+table(['Grade','Passes','In-rhythm sets','First kills','Won','Win rate'],['3 · On target','2 · Playable','1 · Limited','0 · Error'].map((a,i)=>{let r=rr.filter(z=>z.events[0]?.[2]==='p'+(3-i)),w=r.filter(z=>z.w==='W').length;return [a,r.length,r.filter(z=>z.events[1]?.[2]==='s3').length,r.filter(z=>z.events[z.events[1]?.[2]?.startsWith('s')?2:1]?.[2]==='k').length,w,pc(w,r.filter(z=>z.w!=='?').length)]}))+'</details>'+
  '<details><summary>Scoring guide</summary><p>Hitting efficiency is kills minus attack errors divided by swings. A dash means no attempts. Pass and set quality use 0–3 grades. Positive passes are grades 2 and 3. Assists require a set immediately followed by a kill within 3.5 seconds.</p><p>Side-out counts points won when receiving. Unknown outcomes or serving sides are excluded from phase rates. Shared blocks count once per team point. Errors include serve, reception, attack and set faults. Stats reflect tagged contacts only.</p></details>'+
- (guest?'<footer><small>Team view · Read only</small>'+button('Leave team view','leave')+'</footer>':'<footer><small>'+E(status)+(onMac?' · Local copy':' · Owner workspace')+'</small><div class="tools">'+(onMac?'':button('Team view','preview'))+button('Mac connection','connect')+(onMac?'':button('Import game','import'))+'</div></footer>'))
+ (guest?'<footer><small>Team view · Read only</small>'+button('Leave team view','leave')+'</footer>':'<footer><small>'+E(status)+(onMac?' · Local copy':' · Owner workspace')+'</small><div class="tools">'+(onMac?'':button('Team view','preview'))+button('Mac connection','connect')+(onMac?'':button('Import game','import')+button('Sign out','leave'))+'</div></footer>'))
  if($('games'))$('games').onchange=e=>openGame(e.target.value)
  if($('period'))$('period').onchange=e=>{period=+e.target.value;paint()}
  $('mode').onchange=e=>{mode=+e.target.value;paint()}
@@ -120,7 +120,7 @@ async function poll(){
 function openGame(id){season=false;selected=id;person='';period=mode=0;paint()}
 function modal(title,body){const m=$('modal');m.innerHTML='<div class="split"><h2>'+E(title)+'</h2>'+button('Close','hide')+'</div>'+body;m.onclose=()=>{m.innerHTML=''};if(!m.open)m.showModal()}
 function connect(){
- modal(online?'Connect your Mac':'Add a game from your Mac','<p>'+(online?'The local video helper is running. '+(model?'The vision model is ready.':'Use manual tagging until the vision model is ready.'):'Open <b>Start Sideout.command</b> in the match outputs folder on your Mac. Keep the window open and allow local network access in this browser if asked.')+'</p><p>New footage stays on that Mac. Reviewed stats and player reels can sync to your private Site. If this browser cannot connect, open the Mac window, choose Add game and process your video there. After review, select Export game and import the .sideout file here.</p><div class="tools">'+button('Check again','check')+button('Import game','import','dark')+'<a target="_blank" rel="noopener" href="'+MAC+'/">Open Mac uploader</a></div>')
+ modal(online?'Connect your Mac':'Add a game from your Mac','<p>'+(online?'The local video helper is running. '+(model?'The vision model is ready.':'Use manual tagging until the vision model is ready.'):'Open <b>Start Sideout.command</b> in the match outputs folder on your Mac. Keep the window open and allow local network access in this browser if asked.')+'</p><p>New footage stays on that Mac. Reviewed stats and player reels can sync to your film room. If this browser cannot connect, open the Mac window, choose Add game and process your video there. After review, select Export game and import the .sideout file here.</p><div class="tools">'+button('Check again','check')+button('Import game','import','dark')+'<a target="_blank" rel="noopener" href="'+MAC+'/">Open Mac uploader</a></div>')
 }
 function add(){
  const players=unique([seed,...games().reverse()]).flatMap(g=>g.players)
@@ -166,7 +166,7 @@ async function editAction(a,n){
  if(a==='cancel'){editing=null;paint();return}
  if(a==='draft'||a==='approve'){
   if(a==='approve'&&!ar.some(r=>r.w!=='R'&&r.events.length)){alert('Add at least one rally with a contact before approving.');return}
-  if(a==='approve'&&!confirm('Count this reviewed match in season totals and regenerate reels? '+(onMac?'Use the Site to sync later.':'Approved stats and player clips will sync to your private Site.')))return
+  if(a==='approve'&&!confirm('Count this reviewed match in season totals and regenerate reels? '+(onMac?'Use Sideout to sync later.':'Approved stats and player clips will sync to your film room.')))return
   const g=await post(MAC+'/edit',{id:editing.id,version:editing.version,approved:a==='approve',rallies:ar})
   if(a==='approve'&&!onMac)auto.add(g.id)
   editing=null;await poll();openGame(g.id);return
@@ -197,10 +197,10 @@ async function sync(g){
    notice='Saving '+g.title+' · reel '+(i+1)+' of '+g.reels.length;paint()
    const p=g.reels[i],res=await fetch(MAC+'/media/'+g.id+'/'+p)
    if(!res.ok)throw Error('A reel is unavailable on this Mac.')
-   await post(url(g,p),await res.blob(),'video/mp4')
+   await window.sendVideo(url(g,p),await res.blob())
   }
   await post('/api/library?id='+g.id,g)
-  cloud=unique([...cloud,g]);notice='Saved to the private Site.'
+  cloud=unique([...cloud,g]);notice='Saved to the film room.'
  }catch(e){notice='Saved locally. Sync again when connected. '+e.message}
  finally{busy=false;paint()}
 }
@@ -216,7 +216,7 @@ async function bundle(g){
  download(g.date+'-'+g.id+'.sideout',new Blob([String(info.size).padStart(8,'0'),info,...clips],{type:'application/octet-stream'}))
 }
 function importStats(){
- if(onMac){modal('Import a game','<p>Use the <a href="https://sideout.jadekid512.chatgpt.site" target="_blank" rel="noopener">private Site</a> to import an approved game from this Mac.</p>');return}
+ if(onMac){modal('Import a game','<p>Use the <a href="https://sideout-film.vercel.app" target="_blank" rel="noopener">film room</a> to import an approved game from this Mac.</p>');return}
  busy=true;app.innerHTML='<main class="editor"><div class="split"><h2>Import a reviewed game</h2>'+button('Back to matches','return')+'</div><p>Choose the .sideout file from <b>Export → Export game with reels</b> in the Mac window. It includes the stats and player reels. A JSON backup imports stats only.</p><input type="file" id="backupFile" accept=".sideout,.json,application/octet-stream"><p id="result" role="status"></p></main>'
  $('backupFile').onchange=async e=>{const report=msg=>{if($('result'))$('result').textContent=msg;else{notice=msg;paint()}};try{
   const file=e.target.files[0];if(!file)return
@@ -234,11 +234,11 @@ function importStats(){
    for(let i=0;i<g.reels.length;i++){
     const size=payload.sizes[i],p=g.reels[i]
     report('Saving reel '+(i+1)+' of '+g.reels.length+' · '+g.players.find(x=>x.id===p).name)
-    await post(url(g,p),file.slice(pos,pos+size,'video/mp4'),'video/mp4')
+    await window.sendVideo(url(g,p),file.slice(pos,pos+size,'video/mp4'))
     pos+=size
    }
   }else{g.reels=[];g.version='stats'}
-  await post('/api/library?id='+g.id,g);cloud=unique([...cloud,g]);busy=false;notice='Saved '+g.title+' and '+g.reels.length+' reels to the private Site.';openGame(g.id)
+  await post('/api/library?id='+g.id,g);cloud=unique([...cloud,g]);busy=false;notice='Saved '+g.title+' and '+g.reels.length+' reels to the film room.';openGame(g.id)
  }catch(err){report('Import failed. '+err.message)}}
 }
 const finalsTimes=window.SEED.times
@@ -249,7 +249,7 @@ function filmRows(g){
   if(r.w==='W')t[0]++
   if(r.w==='L')t[1]++
   const next=(rows[i+1]?.t??Infinity)-1.6,end=Math.max(r.t,...r.events.map(e=>e[0]))+2
-  const [lo,pt,hi]=g.id==='finals'&&rows.length===90?finalsTimes[i]:[Math.max(0,r.t-1.6),Math.min(next,end),Math.min(next,end+2.5)]
+  const [lo,pt,hi]=g.id==='finals'&&rows.length===90&&finalsTimes?.length===90?finalsTimes[i]:[Math.max(0,r.t-1.6),Math.min(next,end),Math.min(next,end+2.5)]
   return {...r,no:i+1,before,after:t.join('–'),lo,pt,hi}
  })
 }
@@ -257,27 +257,17 @@ const skillNames={pass:'Passes',set:'Sets',attack:'Attacks',serve:'Serves',def:'
 const skillCodes={pass:['p0','p1','p2','p3'],set:['s0','s1','s2','s3'],attack:['k','e','h'],serve:['a','x','v'],def:['d','c','f'],block:['b'],error:['x','e','s0','p0']}
 const grade=a=>/^[ps][0-3]$/.test(a)?(a[0]==='p'?'Pass ':'Set ')+a[1]+'/3':actions[a]||'Unclear'
 async function saveFilm(u,file,g,report){
- if(!file||file.size>4294967296||file.type!=='video/mp4')throw Error('Choose an MP4 up to 4 GB.')
+ if(!file||file.size>1000000000||file.type!=='video/mp4')throw Error('Choose an MP4 up to 1 GB.')
  const test=document.createElement('video'),src=URL.createObjectURL(file)
  try{
   await new Promise((ok,fail)=>{test.onloadedmetadata=ok;test.onerror=()=>fail(Error('Cannot read this video.'));test.preload='metadata';test.src=src})
   if(g.duration&&Math.abs(test.duration-g.duration)>3)throw Error('Choose the full '+fmt(g.duration)+' match so the tags line up.')
  }finally{URL.revokeObjectURL(src)}
  report('Preparing private upload…')
- const {upload}=await post(u+'&op=start',{}),endpoint=u+'&upload='+encodeURIComponent(upload),parts=[],chunk=16*1024*1024
- try{
-  for(let pos=0;pos<file.size;pos+=chunk){
-   const n=parts.length+1,blob=file.slice(pos,pos+chunk,'video/mp4')
-   for(let attempt=0;;attempt++){
-    report('Saving game · '+Math.floor(pos*100/file.size)+'%'+(attempt?' · retrying':''))
-    try{parts.push(await post(endpoint+'&op=part&n='+n,blob,'video/mp4'));break}
-    catch(e){if(attempt===2)throw e;await new Promise(ok=>setTimeout(ok,1500))}
-   }
-  }
-  report('Checking saved video…')
-  const end=await post(endpoint+'&op=finish',parts)
-  if(end.bytes!==file.size)throw Error('File size mismatch.')
- }catch(e){await post(endpoint+'&op=cancel',{}).catch(()=>{});throw e}
+ await window.sendVideo(u,file,p=>report('Saving game · '+p+'%'))
+ report('Checking saved video…')
+ const info=await get(u+'&info=1')
+ if(info.bytes!==file.size)throw Error('File size mismatch.')
 }
 async function watch(g,who=''){
  if(!g)return
@@ -344,7 +334,7 @@ async function watch(g,who=''){
  $('repeatPt').onclick=()=>play(rows[active])
  panel.onclick=e=>{const b=e.target.closest('[data-jump]');if(b)play(rows[+b.dataset.jump],b.hasAttribute('data-time')?+b.dataset.time:undefined)}
  v.ontimeupdate=v.onseeked=v.onplay=tick
- v.onloadedmetadata=()=>{ready=true;if(skip&&rows.length)v.currentTime=rows[0].lo;put((cloudFilm?'Private Site':'This Mac')+' · '+fmt(v.duration));tick()}
+ v.onloadedmetadata=()=>{ready=true;if(skip&&rows.length)v.currentTime=rows[0].lo;put((cloudFilm?'Film room':'This Mac')+' · '+fmt(v.duration));tick()}
  v.onerror=()=>put('Film unavailable. Check the connection or choose a matching video.')
  function loadPrivate(){cloudFilm=true;ready=false;v.src=u;$('attach').innerHTML='<a href="'+E(u)+'" download="'+E(g.title)+'.mp4">Download full game video</a>'}
  draw(false)
@@ -355,7 +345,7 @@ async function watch(g,who=''){
  if(guest){put('Hosted replay unavailable. Please retry.');return}
  if(here(g))v.src=MAC+'/media/'+g.id+(g.id==='finals'?'/annotated':'/film')
  else put('Choose a video to begin.')
- $('attach').innerHTML='<label>'+(onMac?'Open MP4 locally':'Save full replay to your private Site')+'<input id="attachFile" type="file" accept="video/mp4"></label><small>Use the full match MP4 with the original timing.</small>'
+ $('attach').innerHTML='<label>'+(onMac?'Open MP4 locally':'Save full replay to your film room')+'<input id="attachFile" type="file" accept="video/mp4"></label><small>Use the full match MP4 with the original timing.</small>'
  const fromMac=g.id==='finals'&&!onMac
  if(fromMac)$('attach').insertAdjacentHTML('afterbegin','<p><button id="syncFull" class="dark">Sync annotated replay from Mac</button></p>')
  if(fromMac)$('syncFull').onclick=()=>transfer(null)
@@ -431,7 +421,7 @@ async function refresh(){
  paint()
 }
 async function start(){
- status=onMac?'Mac helper':'Match library';if(guest)cloud=[seed];paint()
+ status=onMac?'Mac helper':'Match library';if(!onMac)cloud=[seed];paint()
  if(!onMac&&!guest){
   try{cloud=await get('/api/library')}catch{notice='Cloud library unavailable. The December finals are still available.'}
  }

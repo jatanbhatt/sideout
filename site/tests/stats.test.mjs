@@ -4,11 +4,11 @@ import vm from 'node:vm'
 import fs from 'node:fs'
 const read=file=>fs.readFileSync(new URL('../'+file,import.meta.url),'utf8')
 const game=JSON.parse(read('tests/example.json'))
-const labels=JSON.parse(read('site/app/api/room/labels.json'))
+const labels=JSON.parse(read('app/api/room/labels.json'))
 function load(owner=false) {
  const element={}
  const context={window:{SEED:{...labels,game:structuredClone(game),owner}},location:{origin:'https://example.org'},document:{getElementById:()=>element,addEventListener(){}}}
- const js=read('site/public/court.js')
+ const js=read('public/court.js')
  vm.runInNewContext(js.split('window.addEventListener')[0]+
   'cloud=[seed]; window.api={stats,filmRows,filmLinks,paint,seed,data,seasonTest(games){local=games;season=true;return data()}};})()',context)
  return {...context.window.api,element}

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "demo": "node tools/demo.mjs",
-    "test": "node --test tests/*.test.mjs",
+    "test": "npm --prefix site test",
     "typecheck": "cd site && npx --no-install tsc --noEmit --incremental false",
     "build": "npm --prefix site run build"
   }

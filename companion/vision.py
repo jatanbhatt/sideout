@@ -10,7 +10,7 @@ actions=json.loads((ROOT.parent/'site/app/api/room/labels.json').read_text())['a
 def read_seed():
  local=ROOT/'seed.js'
  if local.exists():return json.loads(local.read_text().strip().removeprefix('window.SEED=').rstrip(';'))
- return dict(game=json.loads((ROOT.parent/'tests/example.json').read_text()),actions=actions,times=[])
+ return dict(game=json.loads((ROOT.parent/'site/tests/example.json').read_text()),actions=actions,times=[])
 roster=read_seed()['game']['players']
 names={p['id']:p['name'] for p in roster}
 def fetch(path,data=None,timeout=180):

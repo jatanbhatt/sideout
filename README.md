@@ -1,6 +1,6 @@
 # Sideout
 
-A volleyball film room for reviewing match and season stats, grading touches and jumping from the player table to video. The web app runs on [ChatGPT Sites](https://sideout.jadekid512.chatgpt.site/). An optional Mac helper analyzes footage and makes highlight reels.
+A volleyball film room for reviewing match and season stats, grading touches and jumping from the player table to video. The web app runs on [Vercel](https://sideout-film.vercel.app/) with private Blob storage. An optional Mac helper analyzes footage and makes highlight reels.
 
 ## Try it with fictional data
 
@@ -18,7 +18,7 @@ Open [the local demo](http://127.0.0.1:4188) and try the match table, filters, p
 1. Clone the private repository using your own GitHub account. Create a branch such as `git switch -c feature/serve-chart`.
 2. Open that folder in Codex. Describe the change, use the demo for feedback and run the tests.
 3. Push the branch and open a pull request into `main`. Include a screenshot with fictional data for layout changes.
-4. Review and merge. The Site owner publishes the reviewed web changes using the [release guide](DEPLOYMENT.md). A merge leaves the live site unchanged.
+4. Review and merge. Check the deployment using the [release guide](DEPLOYMENT.md).
 
 A starting prompt for your own session follows.
 
@@ -32,8 +32,8 @@ A starting prompt for your own session follows.
 | `site/app/page.tsx` and `site/app/build/` | Sign-in and the public app builder |
 | `site/app/api/` and `site/app/room-access.ts` | Match access, storage, video requests and permissions |
 | `companion/` | Local video analysis, tagging and reel creation |
-| `tests/` | Fictional sample and regression tests |
-| `tools/` | Demo server and release preparation |
+| `site/tests/` and `tests/` | Fictional sample and regression tests |
+| `tools/` | Demo server |
 
 For the full framework build, run these from the root.
 
@@ -43,7 +43,7 @@ npm run typecheck
 npm run build
 ```
 
-The full app expects the existing private library and server configuration. A fresh install has neither. Use the demo for UI work. The repository contains a placeholder Site binding, no original footage, and no actual roster or match timing table. Keep personal data, local caches, exports, credentials and videos out of commits. Check the staged diff before pushing.
+The full app expects the existing private library and server configuration. A fresh install has neither. Use the demo for UI work. The repository contains fictional data. Real match data and videos live in private storage. Keep personal data, local caches, exports, credentials and videos out of commits. Check the staged diff before pushing.
 
 ## Optional Mac helper
 
@@ -56,4 +56,4 @@ python3.12 -m venv .venv
 .venv/bin/python companion/scorer.py
 ```
 
-Open [the helper](http://127.0.0.1:18764) to add a test clip. Manual review works without a model. Automatic suggestions require a local Ollama server at `127.0.0.1:11546` with `qwen3-vl:8b-instruct`. Check each draft against the video before approving. Reel rendering uses the macOS Arial Bold font. The helper stores new files under the ignored `companion/games/` directory. Do not sync test clips to the team Site.
+Open [the helper](http://127.0.0.1:18764) to add a test clip. Manual review works without a model. Automatic suggestions require a local Ollama server at `127.0.0.1:11546` with `qwen3-vl:8b-instruct`. Check each draft against the video before approving. Reel rendering uses the macOS Arial Bold font. The helper stores new files under the ignored `companion/games/` directory. Do not sync test clips to the team library.

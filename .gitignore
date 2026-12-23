@@ -25,3 +25,6 @@ companion/media/
 private/
 outputs/
 work/
+
+.vercel/
+*.local

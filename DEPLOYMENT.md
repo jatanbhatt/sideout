@@ -1,29 +1,47 @@
-# Publishing Sideout
+# Sideout on Vercel
 
-GitHub holds the shared code. The [live Site](https://sideout.jadekid512.chatgpt.site/) has its own source checkout, secrets, account permissions and video storage. This repository has no production deployment credentials. GitHub collaborators can edit code without gaining access to the owner account.
+[Team film room](https://sideout-film.vercel.app/) · [Vercel project](https://vercel.com/jatan6/sideout) · [Deployments](https://vercel.com/jatan6/sideout/deployments)
 
-## Web release
+The Next.js project uses the `site` directory, the default Next.js build settings and a private Vercel Blob store. The optional Mac companion handles video analysis and reel creation. Watching synced film does not require a running Mac.
 
-The initial GitHub tag `sites-v12` corresponds to the published web source at Sites commit `6c9b9f8753b046c906438ca5fae7bcd579dc69be`, except for the private configuration and timing data. Use the last successfully published GitHub tag as the next base.
+## Release
 
-1. Select the reviewed commit on `main`. Run the tests, typecheck and production build described in the README.
-2. In the Site owner's Codex session, open the **existing** Sideout Site through Sites and use its current, clean source checkout. Check for independent edits since the previous release. Reconcile any conflicting changes before publishing.
-3. From this repo, preview the change against the Sites checkout. Replace the path and base tag as appropriate.
+Run these checks from the repository root with Node 24 and npm.
 
 ```sh
-python3 tools/prepare-release.py /path/to/sideout-sites-checkout --base sites-v12 --revision HEAD
+npm --prefix site ci
+npm test
+npm run typecheck
+npm run build
 ```
 
-4. Review the summary. Repeat the command with `--apply` to apply the web diff locally. The script skips the Mac helper, checks the patch, and refuses direct changes to the hosted manifest or private timings. Merge intentional changes to those files separately, retaining live data. Never copy the placeholder binding over the hosted one.
-5. Inspect the resulting diff in the Sites checkout. Use the Sites build, save and deploy flow for the existing Site. Preserve the audience, storage binding and secrets. No GitHub push automatically publishes. Review changes involving access, data or storage separately.
-6. Verify signed-out access to the builder, locked match data, team playback and owner controls. After verification, tag the exact GitHub commit with the new Sites version and push that tag. Record any differences made during publication.
+Each Vercel build runs the stats and UI regression tests before compiling Next.js. A failed build leaves the previous deployment active. The companion test is separate. Follow the Python setup in the [README](README.md).
 
-### Prompt for the owner
+For an owner-controlled deployment, check out the reviewed main commit, make sure the tree is clean, and run the following from the repository root.
 
-> Use the Sites skill to prepare a release of the existing Sideout Site from the reviewed main commit in jatanbhatt/sideout. Read DEPLOYMENT.md. Compare the current Sites source with the last published GitHub tag. Apply only reviewed web changes, keeping the original project binding, match timings, secrets, access rules and stored videos. Run checks and show me the preview and diff before publishing. After I approve, publish to the existing URL, verify viewer and owner access and tag the released GitHub commit.
+```sh
+vercel whoami
+vercel link --project sideout --scope jatan6 --yes
+vercel deploy --prod --scope jatan6
+```
 
-## Mac changes and rollback
+After releasing, open the team URL in a private browser. Check that the password gate appears, that the team can seek in the full game and play highlights, and that signing out locks the stats again. Check the owner library separately. To roll back code, select the previous working deployment in the Vercel dashboard and choose Instant Rollback. A code rollback leaves uploaded files and credentials unchanged.
 
-Changes in `companion/` ship by updating the Mac checkout and restarting the helper when no jobs are active. Keep the private data folders in place. The original Mac installation is separate from this checkout. Review differences in its local paths before updating it.
+## Private data
 
-For a bad web release, restore the last working Sites version and revert the corresponding GitHub change in a new pull request. Version rollback covers code only. Back up data separately before migrations.
+Only production has access to the team library. Unconfigured previews show the sign-in page. Use the fictional local demo when working on the stats screens.
+
+| Production variable | Purpose |
+| --- | --- |
+| `SIDEOUT_TEAM_PASSWORD` | Shared read-only access to the finals |
+| `SIDEOUT_OWNER_PASSWORD` | Separate owner password of at least 20 characters |
+| `SIDEOUT_COOKIE_KEY` | Random signing key, at least 48 characters |
+| `BLOB_READ_WRITE_TOKEN` | Supplied by the private Blob store integration |
+
+Manage secrets in the project settings. Redeploy after a change. Changing a password invalidates that role’s existing sessions. Rotating the signing key signs everyone out. Only grant repository write access to people you trust with production changes. Review code that reads credentials or serves private data before merging.
+
+The initial match lives at `games/finals.json` with its rally times. Player reels use `reels/{gameId}/{version}/{playerId}.mp4`. The annotated game uses `reels/finals/annotated1/full.mp4`. The owner can import reviewed games and upload video directly to Blob. Additional matches stay in the owner library until team access is explicitly extended. Replacing a game can leave older versions in storage. Keep offline backups and check storage and transfer usage before adding games.
+
+The owner can use **Mac connection** on the team URL or export a reviewed game from the local helper and choose **Import game**. The helper accepts the exact production origin. If the domain changes, update the origin in `companion/scorer.py` and local links in `site/public/court.js`, then restart the helper.
+
+The earlier ChatGPT Sites source is preserved in the `sites-v12` tag. Its library and deployments are independent.

@@ -1,78 +1,65 @@
-import {env} from 'cloudflare:workers'
-import {getChatGPTUser} from './chatgpt-auth'
-const secret=env as typeof env & {SIDEOUT_COOKIE_KEY?:string,SIDEOUT_TEAM_PASSWORD?:string}
-const enc=new TextEncoder()
+import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto'
+import {get} from '@vercel/blob'
+
 export const reply=(data:unknown,status=200,headers:Record<string,string>={})=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie',...headers}})
+export type Role='team'|'owner'
 const cookieName='__Host-sideout'
-const hours=24*7
-export function cookie(value:string){return {'Set-Cookie':cookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+(value?3600*hours:0)}}
-const hex=(b:ArrayBuffer)=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('')
-const raw=(s:string)=>Uint8Array.from(s.match(/../g)!,x=>parseInt(x,16))
-export function configured(){return (secret.SIDEOUT_COOKIE_KEY?.length||0)>=48&&(secret.SIDEOUT_TEAM_PASSWORD?.length||0)>0}
-async function key(){
- if(!configured())throw Error('Missing team configuration')
- return crypto.subtle.importKey('raw',enc.encode(secret.SIDEOUT_COOKIE_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
+const password=(role:Role)=>role==='owner'?process.env.SIDEOUT_OWNER_PASSWORD:process.env.SIDEOUT_TEAM_PASSWORD
+export function configured(){
+ return Boolean(process.env.BLOB_READ_WRITE_TOKEN&&(process.env.SIDEOUT_COOKIE_KEY?.length||0)>=48&&password('team')&&(password('owner')?.length||0)>=20&&password('team')!==password('owner'))
 }
-const ticket=(payload:string)=>enc.encode('view-finals|'+payload+'|'+secret.SIDEOUT_TEAM_PASSWORD)
-export async function grant(){
- const payload=Math.floor(Date.now()/1000+3600*hours)+'.'+crypto.randomUUID()
- return cookie(payload+'.'+hex(await crypto.subtle.sign('HMAC',await key(),ticket(payload))))
+export function cookie(value:string,lifetime=0){
+ return {'Set-Cookie':cookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+lifetime}
 }
-async function guest(req:Request){
+const sign=(v:string)=>createHmac('sha256',process.env.SIDEOUT_COOKIE_KEY!).update(v).digest()
+export function checkPassword(input:string):Role|null{
+ if(!configured())return null
+ const digest=sign('password|'+input)
+ for(const role of ['owner','team'] as const){
+  if(timingSafeEqual(digest,sign('password|'+password(role))))return role
+ }
+ return null
+}
+const ticket=(payload:string,role:Role)=>sign('room|'+payload+'|'+password(role))
+export function grant(role:Role){
+ const lifetime=role==='owner'?12*3600:7*24*3600
+ const payload=role+'.'+(Math.floor(Date.now()/1000)+lifetime)+'.'+randomUUID()
+ return cookie(payload+'.'+ticket(payload,role).toString('hex'),lifetime)
+}
+export function access(req:Request):Role|null{
  const value=req.headers.get('cookie')?.split(/;\s*/).find(t=>t.startsWith(cookieName+'='))?.slice(cookieName.length+1)
- if(!configured()||!value||!/^\d{10}\.[0-9a-f-]{36}\.[a-f0-9]{64}$/.test(value))return false
- const [expires,nonce,sig]=value.split('.')
- if(Number(expires)<=Date.now()/1000)return false
- return crypto.subtle.verify('HMAC',await key(),raw(sig),ticket(expires+'.'+nonce))
+ if(!configured()||!value||!/^(team|owner)\.\d{10}\.[0-9a-f-]{36}\.[a-f0-9]{64}$/.test(value))return null
+ const [role,expires,nonce,sig]=value.split('.')
+ if((role!=='team'&&role!=='owner')||Number(expires)<=Date.now()/1000)return null
+ return timingSafeEqual(Buffer.from(sig,'hex'),ticket(role+'.'+expires+'.'+nonce,role))?role:null
 }
-export async function checkPassword(value:string){
- if(!configured())return false
- const k=await key()
- const expect=await crypto.subtle.sign('HMAC',k,enc.encode('password|'+secret.SIDEOUT_TEAM_PASSWORD))
- return crypto.subtle.verify('HMAC',k,expect,enc.encode('password|'+value))
+export function validPost(req:Request){
+ return req.headers.get('X-Sideout')==='1'&&req.headers.get('Sec-Fetch-Site')!=='cross-site'&&req.headers.get('Content-Type')?.split(';')[0]==='application/json'
 }
-let ownerPrefix=''
-async function club(){
- if(ownerPrefix)return ownerPrefix
- const bucket=env.BUCKET
- if(!bucket)return null
- // Only the original pre-existing, owner-private match library qualifies.
- const folders=await bucket.list({prefix:'clubs/',delimiter:'/',limit:2})
- if(folders.truncated||folders.delimitedPrefixes.length!==1)return null
- const prefix=folders.delimitedPrefixes[0]
- if(!/^clubs\/[^/]+\/$/.test(prefix)||!await bucket.head(prefix+'games/finals.json'))return null
- ownerPrefix=prefix
- return prefix
+export const gameId=/^(?:[a-f0-9]{16}|finals)$/
+export const versionId=/^[a-z0-9]{1,12}$/
+export const playerId=/^[a-zA-Z0-9_-]{1,24}$/
+export const mediaKey=(id:string,rev:string,p:string)=>'reels/'+id+'/'+rev+'/'+p+'.mp4'
+export async function readGame(id:string){
+ if(!gameId.test(id))return null
+ const object=await get('games/'+id+'.json',{access:'private',useCache:false})
+ if(!object?.stream)return null
+ const g=await new Response(object.stream).json()
+ if(g.id!==id||g.status!=='saved'||!g.approved)return null
+ return g
 }
-export async function access(req:Request){
- const viewer=await guest(req)
- const user=viewer?null:await getChatGPTUser()
- if(!viewer&&!user)return null
- const prefix=await club()
- if(!prefix||(!viewer&&prefix!=='clubs/'+encodeURIComponent(user!.userId)+'/'))return null
- return {prefix,owner:!viewer}
-}
-export function rosterLabels<T extends {id:string,players:{id:string,role:string}[]}>(game:T){
- if(game.id==='finals')for(const p of game.players)if(p.id==='M'&&p.role==='Outside / passer')p.role='Outside'
- return game
-}
-export async function finals(prefix:string){
- const obj=await env.BUCKET!.get(prefix+'games/finals.json')
- if(!obj)return null
- const g=rosterLabels(await obj.json<any>())
- if(g.id!=='finals'||g.status!=='saved'||!g.approved)return null
+export function forTeam(g:any){
  const {id,version,title,date,status,approved,players,rallies,reels,duration}=g
  return {id,version,title,date,status,approved,players:players.map(({id,name,role}:{id:string,name:string,role:string})=>({id,name,role})),rallies,reels,duration}
 }
-export async function throttled(req:Request){
- const b=env.BUCKET!
- const ip=req.headers.get('cf-connecting-ip')||'shared'
- const now=Date.now(),slot=Math.floor(now/60000)
- const id=hex(await crypto.subtle.sign('HMAC',await key(),enc.encode('throttle|'+ip))).slice(0,24)
- const path='login-limit/'+id
- const last=await b.get(path)
- const rec=last?await last.json<{slot:number,n:number}>():null
- if(rec&&rec.slot===slot&&rec.n>=20)return true
- await b.put(path,JSON.stringify({slot,n:rec?.slot===slot?rec.n+1:1}))
- return false
+// Per-instance burst protection. Bound memory so old client addresses cannot accumulate.
+const tries=new Map<string,{slot:number,n:number}>()
+export function throttled(req:Request){
+ const ip=req.headers.get('x-vercel-forwarded-for')||req.headers.get('x-real-ip')||'shared'
+ const slot=Math.floor(Date.now()/60000)
+ if(tries.size>5000)tries.clear()
+ const last=tries.get(ip)
+ const n=last?.slot===slot?last.n+1:1
+ tries.set(ip,{slot,n})
+ return n>12
 }

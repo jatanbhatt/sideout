@@ -2,7 +2,7 @@ from reels import *
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import os,sys,socket,threading,uuid,re,mimetypes,urllib.parse,hashlib,traceback
 from concurrent.futures import ThreadPoolExecutor
-SITE='https://sideout.jadekid512.chatgpt.site'
+SITE='https://sideout-film.vercel.app'
 PORT=18764
 LOCAL='http://127.0.0.1:'+str(PORT)
 APP=ROOT.parent/'site/public'

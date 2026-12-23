@@ -1,7 +1,7 @@
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
-const game=JSON.parse(read('tests/example.json'))
+const game=JSON.parse(read('site/tests/example.json'))
 const labels=JSON.parse(read('site/app/api/room/labels.json'))
 const pages={
  '/':['text/html',read('companion/local.html').replace('Sideout · Mac','Sideout · Demo')],
