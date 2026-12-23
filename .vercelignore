@@ -1,7 +1,7 @@
 .env*
 **/.env*
 companion/
-tests/
+**/companion_test.py
 tools/
 **/*.mp4
 **/*.mov

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
+    "pretest": "node -e \"for (const file of ['access', 'stats']) require('node:fs').accessSync('tests/' + file + '.test.mjs')\"",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "build": "npm test && next build --webpack",
     "start": "next start"
