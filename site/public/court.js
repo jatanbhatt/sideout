@@ -7,8 +7,8 @@ let local=[],cloud=[],online=false,model=false,selected='finals',season=false,pe
 const guest=!onMac&&window.SEED.owner===false
 const busyGame=g=>['scan','render','queued'].includes(g.status)
 const unique=(ar,k='id')=>[...new Map(ar.map(x=>[x[k],x])).values()]
-const games=()=>unique([seed,...cloud,...local]).sort((a,b)=>b.date.localeCompare(a.date)),cur=()=>games().find(x=>x.id===selected)||seed
-const approved=()=>unique([seed,...cloud,...local.filter(g=>g.approved&&g.status==='saved')]).sort((a,b)=>b.date.localeCompare(a.date))
+const games=()=>unique([seed,...cloud,...local,...streams]).sort((a,b)=>b.date.localeCompare(a.date)),cur=()=>games().find(x=>x.id===selected)||seed
+const approved=()=>unique([seed,...cloud,...streams.filter(g=>g.approved),...local.filter(g=>g.approved&&g.status==='saved')]).sort((a,b)=>b.date.localeCompare(a.date))
 const synced=g=>cloud.some(z=>z.id===g.id&&(z.version===g.version||z.remoteSource===g.version))
 const here=g=>online&&(g.id==='finals'||local.some(l=>l.id===g.id))
 const options=(data,sel)=>Object.entries(data).map(([id,s])=>opt(id,s,sel)).join('')
@@ -83,16 +83,16 @@ function paint(){
  const nsets=gs.flatMap(scores).length
  const strip=season?tag('Matches',gs.length)+tag('Sets won',setwin+' / '+nsets):sets.map(x=>tag('Set '+x[0],x[1]+'–'+x[2])).join('')
  const saved=season||synced(g)
- const actionsUI=guest||season?'':(here(g)&&g.id!=='finals'&&!busyGame(g)&&g.duration?button('Review film','review'):'')+(!saved&&g.status==='saved'&&!onMac?button('Sync reels','sync'):'')
+ const actionsUI=guest||season?'':((g.youtubeId||here(g)&&g.id!=='finals'&&!busyGame(g)&&g.duration)?button('Review film','review'):'')+(!saved&&g.status==='saved'&&!onMac?button(g.youtubeId?'Sync stats':'Sync reels','sync'):'')
  const banner=local.filter(busyGame).map(x=>'<p class="banner">'+E(x.title)+' · '+E(x.message)+(x.status==='scan'?button('Stop and review','stop:'+x.id):'')+'</p>').join('')
  renderStats(
  '<div id="alerts" role="status">'+(notice?'<p class="banner">'+E(notice)+button('Dismiss','dismiss')+'</p>':'')+banner+'</div>'+
  '<section class="split intro"><div><div class="eyebrow">'+(season?'Reviewed matches':(draft?'Draft · ':'')+E(display(g.date)))+'</div><h1>'+(season?'Season stats':E(g.title))+'</h1></div><div class="scores">'+strip+'</div></section>'+
- (draft?'<p class="warning">'+(g.status==='error'?E(g.message)+button('Retry','retry')+button('Review available tags','manual'):busyGame(g)?'Analysis in progress. This match is excluded from season totals.':'Unverified suggestions. Check identities, contacts and scores before saving. '+button('Review tags','review','dark'))+'</p>':'')+
+ (draft?'<p class="warning">'+(g.youtubeId?'YouTube draft · Saved in this browser. Review contacts before approving.':g.status==='error'?E(g.message)+button('Retry','retry')+button('Review available tags','manual'):busyGame(g)?'Analysis in progress. This match is excluded from season totals.':'Unverified suggestions. Check identities, contacts and scores before saving. '+button('Review tags','review','dark'))+'</p>':'')+
  '<div class="metrics">'+metric('Hitting efficiency',q.hit,q.v('k')+' kills on '+q.att+' swings')+metric('Positive passes',pc(q.pass.positive,q.pass.total),q.pass.positive+' of '+q.pass.total+' graded 2 or 3')+metric('Side-out',...phase('them'))+metric('Won on serve',...phase('us'))+'</div>'+
  '<div class="split controls"><h2>Players</h2><div class="tools">'+(!season?'<select id="games" aria-label="Game">'+games().map(v=>opt(v.id,(v.approved?'':'Draft · ')+display(v.date)+' · '+v.title,selected)).join('')+'</select><select aria-label="Set" id="period">'+opt(0,'Full match',period)+tools+'</select>':'')+'<select id="mode" aria-label="Skill">'+groups.map((v,i)=>opt(i,v,mode)).join('')+'</select></div></div>'+
  table(['Player',season?'Matches':'Video',...cols[mode]],ps.map(p=>[button(p.name,'player:'+p.id,'name')+'<small>'+E(p.role)+'</small>',season?gs.filter(x=>x.players.some(y=>y.id===p.id)).length:filmLinks(g,p),...row(stats(rr,p.id),mode)]),['Team',season?gs.length:filmLinks(g),...row(q,mode)])+
- '<div class="split under"><small>Select a name for player stats and video. '+(season?'Rates use pooled attempts.':'Team blocks count once per point.')+'</small><div class="tools">'+actionsUI+button('Export','export')+'</div></div>'+
+ '<div class="split under"><small>Select a name for player stats and video. '+(season?'Rates use pooled attempts.':'Team blocks count once per point.')+'</small><div class="tools">'+actionsUI+(!guest&&!season&&streams.includes(g)?button('Remove browser copy','forget'):'')+button('Export','export')+'</div></div>'+
  (person?profile(ps.find(x=>x.id===person),rr):'')+
  (season?'<h2>Match history</h2>'+table(['Match','Date','Set scores','Kills','Hit %','Aces','Digs'],gs.map(x=>{const n=stats(x.rallies.filter(r=>r.w!=='R'));return [button(x.title,'open:'+x.id,'name'),E(display(x.date)),score(x),n.v('k'),n.hit,n.v('a'),n.v('d')]})):'')+
  '<details><summary>Pass quality and rally results</summary>'+table(['Grade','Passes','In-rhythm sets','First kills','Won','Win rate'],['3 · On target','2 · Playable','1 · Limited','0 · Error'].map((a,i)=>{let r=rr.filter(z=>z.events[0]?.[2]==='p'+(3-i)),w=r.filter(z=>z.w==='W').length;return [a,r.length,r.filter(z=>z.events[1]?.[2]==='s3').length,r.filter(z=>z.events[z.events[1]?.[2]?.startsWith('s')?2:1]?.[2]==='k').length,w,pc(w,r.filter(z=>z.w!=='?').length)]}))+'</details>'+
@@ -122,9 +122,94 @@ function modal(title,body){const m=$('modal');m.innerHTML='<div class="split"><h
 function connect(){
  modal(online?'Connect your Mac':'Add a game from your Mac','<p>'+(online?'The local video helper is running. '+(model?'The vision model is ready.':'Use manual tagging until the vision model is ready.'):'Open <b>Start Sideout.command</b> in the match outputs folder on your Mac. Keep the window open and allow local network access in this browser if asked.')+'</p><p>New footage stays on that Mac. Reviewed stats and player reels can sync to your private Site. If this browser cannot connect, open the Mac window, choose Add game and process your video there. After review, select Export game and import the .sideout file here.</p><div class="tools">'+button('Check again','check')+button('Import game','import','dark')+'<a target="_blank" rel="noopener" href="'+MAC+'/">Open Mac uploader</a></div>')
 }
-function add(){
+// Only persist the video ID. Playlist, share tokens and start offsets are not match data.
+function youtubeId(value){
+ const url=new URL(value.trim())
+ const host=url.hostname.replace(/^(www|m|music)\./,'')
+ const parts=url.pathname.split('/')
+ const id=host==='youtu.be'?parts[1]:host==='youtube.com'?
+  (url.pathname==='/watch'?url.searchParams.get('v'):['embed','shorts','live'].includes(parts[1])?parts[2]:null):null
+ if(url.protocol!=='https:'||!id||!/^[\w-]{11}$/.test(id))throw Error('Paste a YouTube video link, including the video ID.')
+ return id
+}
+const streamKey='sideout.youtube.v1'
+let streams=[]
+function saveStream(game){
+ const next=unique([...streams,game])
+ localStorage.setItem(streamKey,JSON.stringify(next))
+ streams=next
+}
+function forgetStream(id){
+ const next=streams.filter(g=>g.id!==id)
+ localStorage.setItem(streamKey,JSON.stringify(next))
+ streams=next
+}
+function linkedGame(info,id){
+ const existing=games().find(g=>g.youtubeId===id)
+ if(existing)return existing
+ const game={...info,id:crypto.randomUUID().replaceAll('-','').slice(0,16),youtubeId:id,
+  version:'1',duration:0,status:'draft',approved:false,rallies:[],reels:[]}
+ saveStream(game)
+ return game
+}
+let ytAPI, disposePlayer=()=>{}
+function loadPlayer(){
+ if(window.YT?.Player)return Promise.resolve(window.YT)
+ if(!ytAPI)ytAPI=new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  const fail=()=>{clearTimeout(timer);script.remove();ytAPI=null;reject(Error('YouTube failed to load. Check your connection and retry.'))}
+  const timer=setTimeout(fail,15000)
+  window.onYouTubeIframeAPIReady=()=>{clearTimeout(timer);resolve(window.YT)}
+  script.onerror=fail
+  script.src='https://www.youtube.com/iframe_api'
+  document.head.append(script)
+ })
+ return ytAPI
+}
+// Keep the existing editor and film timeline on one clock for both media types.
+function streamPlayer(node,id,onReady,onError){
+ disposePlayer()
+ const mount=document.createElement('div')
+ mount.className='ytFilm'
+ mount.append(document.createElement('div'))
+ node.replaceWith(mount)
+ let player, timer, ready=false, closed=false
+ const clock={
+  get ready(){return ready},
+  get currentTime(){return ready?player.getCurrentTime():0},
+  set currentTime(t){if(ready)player.seekTo(t,true)},
+  get paused(){return !ready||player.getPlayerState()!==1},
+  get duration(){return ready?player.getDuration():0},
+  play(){if(ready)player.playVideo();return Promise.resolve()},
+  pause(){if(ready)player.pauseVideo()}
+ }
+ disposePlayer=()=>{closed=true;clearInterval(timer);player?.destroy()}
+ if(!/^[\w-]{11}$/.test(id)){onError('Invalid video ID.');return clock}
+ loadPlayer().then(YT=>{
+  if(closed)return
+  player=new YT.Player(mount.firstChild,{videoId:id,playerVars:{origin:location.origin,playsinline:1},
+   events:{
+    onReady(){
+     if(closed)return
+     ready=true
+     onReady()
+     timer=setInterval(()=>{if(ready)clock.ontimeupdate?.()},200)
+    },
+    onError(){if(!closed){ready=false;onError('YouTube playback unavailable. Check the link and embedding permissions.')}}
+   }})
+ }).catch(err=>{if(!closed)onError(err.message)})
+ return clock
+}
+let reviewClock
+function add(youtube=false){
  const players=unique([seed,...games().reverse()]).flatMap(g=>g.players)
- modal('Add a game','<form id="newgame"><label>Game video<input type="file" id="film" accept="video/*,.mkv,.mov" required></label><div class="pair"><label>Match name<input required maxlength="90" id="title" placeholder="Opponent or tournament"></label><label>Date<input type="date" required id="date"></label><label>Our starting side<select id="side"><option value="near">Near the camera</option><option value="far">Across the net</option></select></label><label>Later set starts, optional<input id="times" placeholder="17:23, 36:10"></label></div><label><input type="checkbox" id="swap"> Switch sides at each listed set start</label><details open><summary>Lineup and shirts</summary><p>Uncheck absent players and update shirts for this game. Reuse each returning player’s row.</p><div id="players">'+unique(players).map(playerForm).join('')+'</div>'+button('Add player','more')+'</details><label><input type="checkbox" id="manual" '+(!model?'checked':'')+'> Tag manually instead</label><p>Automatic tags can miss plays and mix up shirts. Review the video before counting this game.</p><button class="dark" id="start">Process on Mac</button><p id="progress" role="status"></p></form>')
+ modal('Add a game','<form id="newgame">'+(youtube?'<label>YouTube video URL<input type="url" id="youtube" required placeholder="https://www.youtube.com/watch?v=…"></label>':'<label>Game video<input type="file" id="film" accept="video/*,.mkv,.mov" required></label>')+'<div class="pair"><label>Match name<input required maxlength="90" id="title" placeholder="Opponent or tournament"></label><label>Date<input type="date" required id="date"></label><label>Our starting side<select id="side"><option value="near">Near the camera</option><option value="far">Across the net</option></select></label><label>Later set starts, optional<input id="times" placeholder="17:23, 36:10"></label></div><label><input type="checkbox" id="swap"> Switch sides at each listed set start</label><details open><summary>Lineup and shirts</summary><p>Uncheck absent players and update shirts for this game. Reuse each returning player’s row.</p><div id="players">'+unique(players).map(playerForm).join('')+'</div>'+button('Add player','more')+'</details><label><input type="checkbox" id="manual" '+(!model?'checked':'')+'> Tag manually instead</label><p>Automatic tags can miss plays and mix up shirts. Review the video before counting this game.</p><button class="dark" id="start">Process on Mac</button><p id="progress" role="status"></p></form>')
+ if(youtube){
+  $('manual').parentElement.nextElementSibling.remove()
+  $('manual').parentElement.remove()
+  $('start').textContent='Open stream'
+  $('progress').textContent='Manual tagging only. Drafts and the unlisted video ID stay in this browser. Sync approved stats separately.'
+ }
  const d=new Date();$('date').value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)
  $('newgame').onsubmit=upload
 }
@@ -136,7 +221,14 @@ async function upload(e){
  let players=[...document.querySelectorAll('.playerForm')].filter(x=>x.children[0].checked).map(x=>({id:x.dataset.id,name:x.children[1].value.trim(),role:x.children[2].value.trim(),look:x.children[3].value.trim()}))
  if(!players.length||players.some(p=>!p.name)||new Set(players.map(p=>p.name.toLowerCase())).size!==players.length)throw Error('Select players with unique names.')
  const sets=$('times').value.split(',').filter(x=>x.trim()).map(timeSec)
- const info={title:$('title').value.trim(),date:$('date').value,side:$('side').value,sets,swap:$('swap').checked,manual:$('manual').checked,players}
+ const info={title:$('title').value.trim(),date:$('date').value,side:$('side').value,sets,swap:$('swap').checked,manual:!!$('youtube')||$('manual').checked,players}
+ if($('youtube')){
+  const game=linkedGame(info,youtubeId($('youtube').value))
+  $('modal').close()
+  openGame(game.id)
+  review()
+  return
+ }
  $('start').disabled=true;$('progress').textContent='Copying video to the Mac…'
  const g=await get(MAC+'/upload',{method:'POST',body:$('film').files[0],headers:{'X-Match':encodeURIComponent(JSON.stringify(info)),'X-Sideout':'1','Content-Type':'application/octet-stream'}})
  notice=games().some(v=>v.id===g.id)?'Already imported. Opened the existing game.':'Video received. Processing continues while the Mac helper is running.'
@@ -145,12 +237,24 @@ async function upload(e){
 }
 function review(){
  const g=cur();editing=structuredClone(g);editingAt=0
- app.innerHTML='<main class="editor"><div class="split"><h2>'+E(g.title)+'</h2><div class="tools">'+button('Cancel','cancel')+button('Save draft','draft')+button('Approve & build reels','approve','dark')+'</div></div><p>Check each suggestion against the film. Remove false contacts, add missing rallies and set the outcome. Unknown players count only for the team. '+(g.incomplete?'Scan stopped early. ':'')+(g.skipped?.length?g.skipped.length+' parts need manual review.':'')+'</p><div class="editGrid"><div><video controls playsinline id="reviewVideo" src="'+MAC+'/media/'+g.id+'/film"></video><div class="tools">'+button('New rally here','newr')+button('Add touch here','touch')+button('Slow motion','slow')+'</div><p id="feedback"></p></div><section id="editPanel"></section></div></main>'
- $('reviewVideo').onloadedmetadata=()=>drawEditor(true);drawEditor(false)
+ app.innerHTML='<main class="editor"><div class="split"><h2>'+E(g.title)+'</h2><div class="tools">'+button('Cancel','cancel')+button('Save draft','draft')+button(g.youtubeId?'Approve stats':'Approve & build reels','approve','dark')+'</div></div><p>Check each suggestion against the film. Remove false contacts, add missing rallies and set the outcome. Unknown players count only for the team. '+(g.incomplete?'Scan stopped early. ':'')+(g.skipped?.length?g.skipped.length+' parts need manual review.':'')+'</p><div class="editGrid"><div><video controls playsinline id="reviewVideo"></video><div class="tools">'+button('New rally here','newr')+button('Add touch here','touch')+button('Slow motion','slow')+'</div><p id="feedback"></p></div><section id="editPanel"></section></div></main>'
+ reviewClock=$('reviewVideo')
+ if(g.youtubeId){
+  $('feedback').textContent='Loading YouTube…'
+  app.querySelector('[data-do="slow"]').hidden=true
+  reviewClock=streamPlayer(reviewClock,g.youtubeId,()=>{
+   $('feedback').textContent='Tag manually using the player clock. Save your draft before leaving.'
+   drawEditor(true)
+  },msg=>$('feedback').textContent=msg)
+ }else{
+  reviewClock.onloadedmetadata=()=>drawEditor(true)
+  reviewClock.src=MAC+'/media/'+g.id+'/film'
+ }
+ drawEditor(false)
 }
 const field=(label,html)=>'<label>'+label+html+'</label>'
 function drawEditor(seek){
- const ar=editing.rallies,v=$('reviewVideo');editingAt=Math.min(Math.max(editingAt,0),Math.max(ar.length-1,0))
+ const ar=editing.rallies,v=reviewClock;editingAt=Math.min(Math.max(editingAt,0),Math.max(ar.length-1,0))
  const i=editingAt,r=ar[i]
  if(!r){$('editPanel').innerHTML='<p>Play the film and choose New rally here to begin tagging.</p>';return}
  if(seek)v.currentTime=Math.max(0,r.t-2)
@@ -162,10 +266,26 @@ function drawEditor(seek){
  else if(z.dataset.field)r[z.dataset.field]=z.dataset.field==='s'?+z.value:z.value}
 }
 async function editAction(a,n){
- const ar=editing.rallies,r=ar[editingAt],v=$('reviewVideo'),t=Math.round(v.currentTime*10)/10
- if(a==='cancel'){editing=null;paint();return}
+ const ar=editing.rallies,r=ar[editingAt],v=reviewClock,t=Math.round(v.currentTime*10)/10
+ if(a==='cancel'){disposePlayer();editing=null;paint();return}
+ if(editing.youtubeId){
+  if(['newr','mark','touch'].includes(a)&&!v.duration)throw Error('Play the video before tagging.')
+  if(!v.ready&&!['draft','approve'].includes(a))throw Error('Wait for YouTube to load.')
+  if(v.duration)editing.duration=v.duration
+ }
  if(a==='draft'||a==='approve'){
   if(a==='approve'&&!ar.some(r=>r.w!=='R'&&r.events.length)){alert('Add at least one rally with a contact before approving.');return}
+  if(editing.youtubeId){
+   for(const r of ar){
+    if(r.events.some(([time])=>time<0||time>editing.duration))throw Error('Check contact times against the film length.')
+    r.events.sort((a,b)=>a[0]-b[0])
+   }
+   ar.sort((a,b)=>a.t-b.t)
+   const approved=a==='approve'
+   const game={...editing,approved,status:approved?'saved':'draft',version:crypto.randomUUID().replaceAll('-','').slice(0,10)}
+   saveStream(game)
+   disposePlayer();editing=null;openGame(game.id);return
+  }
   if(a==='approve'&&!confirm('Count this reviewed match in season totals and regenerate reels? '+(onMac?'Use the Site to sync later.':'Approved stats and player clips will sync to your private Site.')))return
   const g=await post(MAC+'/edit',{id:editing.id,version:editing.version,approved:a==='approve',rallies:ar})
   if(a==='approve'&&!onMac)auto.add(g.id)
@@ -193,6 +313,7 @@ async function sync(g){
  if(onMac||busy)return
  busy=true
  try{
+  if(g.youtubeId&&!confirm('Save approved stats and the unlisted video ID to the private owner library?'))return
   for(let i=0;i<g.reels.length;i++){
    notice='Saving '+g.title+' · reel '+(i+1)+' of '+g.reels.length;paint()
    const p=g.reels[i],res=await fetch(MAC+'/media/'+g.id+'/'+p)
@@ -200,7 +321,7 @@ async function sync(g){
    await post(url(g,p),await res.blob(),'video/mp4')
   }
   await post('/api/library?id='+g.id,g)
-  cloud=unique([...cloud,g]);notice='Saved to the private Site.'
+  cloud=unique([...cloud,g]);if(g.youtubeId)forgetStream(g.id);notice='Saved to the private Site.'
  }catch(e){notice='Saved locally. Sync again when connected. '+e.message}
  finally{busy=false;paint()}
 }
@@ -292,7 +413,7 @@ async function watch(g,who=''){
  '<div class="split filmBar"><div class="tools"><button id="prevPt">Previous</button><button id="repeatPt">Replay</button><button id="nextPt">Next</button></div><select id="speed" aria-label="Playback speed">'+[.25,.5,.75,1,1.25,1.5,2].map(s=>opt(s,s+'×',1)).join('')+'</select></div>'+
  '<p id="filmHelp">Choose a rally or a contact to jump to the play. Scores show your side first. Pass and set grades run from 0 to 3. Contact and point times are approximate.</p><div id="attach"></div></section><div class="points" id="points" aria-label="Rally list"></div></div></main>'
  window.scrollTo(0,0)
- const v=$('whole'),pl=$('focusPlayer'),sk=$('focusSkill'),st=$('focusSet'),trim=$('trim'),panel=$('points')
+ let v=$('whole');const pl=$('focusPlayer'),sk=$('focusSkill'),st=$('focusSet'),trim=$('trim'),panel=$('points')
  st.options[0].textContent='All sets'
  let rows=[],active=-1,cloudFilm=false,ready=false,last='',skip=false
  const match=([t,id,a])=>(!pl.value||pl.value===id)&&(!sk.value||skillCodes[sk.value].includes(a))
@@ -343,6 +464,16 @@ async function watch(g,who=''){
  $('nextPt').onclick=()=>play(rows[active+1])
  $('repeatPt').onclick=()=>play(rows[active])
  panel.onclick=e=>{const b=e.target.closest('[data-jump]');if(b)play(rows[+b.dataset.jump],b.hasAttribute('data-time')?+b.dataset.time:undefined)}
+ if(g.youtubeId&&!guest){
+  put('Loading YouTube…')
+  $('speed').hidden=true
+  v=streamPlayer(v,g.youtubeId,()=>{
+   ready=true;put('YouTube · '+g.title);draw()
+  },put)
+  v.ontimeupdate=tick
+  draw(false)
+  return
+ }
  v.ontimeupdate=v.onseeked=v.onplay=tick
  v.onloadedmetadata=()=>{ready=true;if(skip&&rows.length)v.currentTime=rows[0].lo;put((cloudFilm?'Private Site':'This Mac')+' · '+fmt(v.duration));tick()}
  v.onerror=()=>put('Film unavailable. Check the connection or choose a matching video.')
@@ -386,7 +517,7 @@ async function go(a,x,y){
  if(guest&&!['home','watch','exitfilm','match','season','player','close','export','csv','play','download','open','dismiss','hide','print','return'].includes(a))return
  if(a==='watch')return watch(games().find(z=>z.id===x),y)
  if(a==='exitfilm'||a==='home'){
-  if(a==='exitfilm'){$('whole')?.pause();busy=false}
+  disposePlayer();busy=false;if(a==='exitfilm'){$('whole')?.pause();busy=false}
   history.replaceState(null,'',location.pathname)
   openGame(a==='home'?games()[0].id:x)
   window.scrollTo(0,0);return
@@ -409,9 +540,14 @@ async function go(a,x,y){
  if(a==='csv')csv()
  if(a==='backup')await bundle(cur())
  if(a==='import')importStats()
- if(a==='add'||a==='connect'||a==='check'){await poll();if(online&&a!=='connect'){paint();add()}else{paint();connect()}}
+ if(a==='add')return modal('Add a game','<div class="tools">'+button('YouTube link','youtube','dark')+button('Video file on Mac','file')+'</div><p>Stream from YouTube for manual tagging, or use a local file for AI suggestions and reels.</p>')
+ if(a==='forget'&&streams.includes(cur())&&confirm('Remove this match and its tags from this browser? Any synced copy will remain.')){
+  forgetStream(cur().id);openGame(games()[0].id);return
+ }
+ if(a==='youtube')return add(true)
+ if(a==='file'||a==='connect'||a==='check'){await poll();if(online&&a!=='connect'){paint();add()}else{paint();connect()}}
  if(a==='more')$('players').insertAdjacentHTML('beforeend',playerForm({id:crypto.randomUUID().slice(0,8)}))
- if(a==='sync'){await poll();if(!here(cur()))return connect();await sync(cur())}
+ if(a==='sync'){if(cur().youtubeId)return sync(cur());await poll();if(!here(cur()))return connect();await sync(cur())}
  if(a==='play'){
   const g=games().find(z=>z.id===x);if(guest&&!synced(g))return modal('Film','This clip is unavailable.');if(!synced(g)&&!here(g)){await poll();if(!here(g))return connect()}
   const p=g.players.find(v=>v.id===y),src=reel(g,y)
@@ -431,6 +567,7 @@ async function refresh(){
  paint()
 }
 async function start(){
+ if(!guest)try{const saved=JSON.parse(localStorage.getItem(streamKey)||'[]');if(Array.isArray(saved))streams=saved}catch{notice='Browser drafts unavailable.'}
  status=onMac?'Mac helper':'Match library';if(guest)cloud=[seed];paint()
  if(!onMac&&!guest){
   try{cloud=await get('/api/library')}catch{notice='Cloud library unavailable. The December finals are still available.'}

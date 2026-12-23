@@ -7,10 +7,10 @@ const game=JSON.parse(read('tests/example.json'))
 const labels=JSON.parse(read('site/app/api/room/labels.json'))
 function load(owner=false) {
  const element={}
- const context={window:{SEED:{...labels,game:structuredClone(game),owner}},location:{origin:'https://example.org'},document:{getElementById:()=>element,addEventListener(){}}}
+ const context={crypto:globalThis.crypto,localStorage:{setItem(){}},URL,window:{SEED:{...labels,game:structuredClone(game),owner}},location:{origin:'https://example.org'},document:{getElementById:()=>element,addEventListener(){}}}
  const js=read('site/public/court.js')
  vm.runInNewContext(js.split('window.addEventListener')[0]+
-  'cloud=[seed]; window.api={stats,filmRows,filmLinks,paint,seed,data,seasonTest(games){local=games;season=true;return data()}};})()',context)
+  'cloud=[seed]; window.api={youtubeId,linkedGame,games,saveStream,forgetStream,stats,filmRows,filmLinks,paint,seed,data,seasonTest(games){local=games;season=true;return data()}};})()',context)
  return {...context.window.api,element}
 }
 test('hitting efficiency, set assists, passing grades and scoreboard',()=>{
@@ -43,4 +43,24 @@ test('guest and owner layouts preserve role-specific controls and per-player fil
   assert(!html.includes('play:finals:p1'))
   assert(!/NaN|undefined/.test(html))
  }
+})
+test('YouTube links isolate one match and reject lookalike hosts and playlist-only URLs',()=>{
+ const {youtubeId}=load(true)
+ for(const path of ['youtu.be/abcdefghijk?t=22','www.youtube.com/watch?v=abcdefghijk&list=PLexample&index=2','m.youtube.com/shorts/abcdefghijk']){
+  assert.equal(youtubeId('https://'+path),'abcdefghijk')
+ }
+ for(const path of ['youtube.com.example/watch?v=abcdefghijk','youtube.com/playlist?list=PLexample','youtu.be/bad','youtube.com/watch?v=abcd%22efghijk']){
+  assert.throws(()=>youtubeId('https://'+path))
+ }
+})
+test('stream drafts deduplicate, stay out of season totals and can be removed',()=>{
+ const {linkedGame,games,saveStream,forgetStream,seasonTest}=load(true)
+ const match=linkedGame({date:'2026-12-01',players:game.players},'abcdefghijk')
+ assert.equal(linkedGame({},'abcdefghijk'),match)
+ assert.equal(games().length,2)
+ assert.equal(seasonTest([]).gs.length,1)
+ saveStream({...match,approved:true,status:'saved'})
+ assert.equal(seasonTest([]).gs.length,2)
+ forgetStream(match.id)
+ assert.equal(games().length,1)
 })

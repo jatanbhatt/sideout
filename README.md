@@ -57,3 +57,19 @@ python3.12 -m venv .venv
 ```
 
 Open [the helper](http://127.0.0.1:18764) to add a test clip. Manual review works without a model. Automatic suggestions require a local Ollama server at `127.0.0.1:11546` with `qwen3-vl:8b-instruct`. Check each draft against the video before approving. Reel rendering uses the macOS Arial Bold font. The helper stores new files under the ignored `companion/games/` directory. Do not sync test clips to the team Site.
+
+## Review a YouTube match
+
+Run `node tools/demo.mjs --owner` to try the owner controls with a fictional roster.
+Choose **Add game → YouTube link**, paste an individual video URL, and enter
+match details. Playlist parameters and start offsets are ignored. Start playback
+before marking rallies and touches. Use YouTube's own speed controls.
+
+The browser saves drafts and approved matches in local storage on this origin.
+Anyone using that browser profile with owner access could see the video ID.
+Use **Remove browser copy** to clear a local match. On the hosted site,
+**Sync stats** sends approved tags and the video ID to the private owner library.
+The demo rejects writes to the library. Team access remains Finals-only.
+
+YouTube supplies playback and timestamps for manual review. Automatic tagging
+and downloadable highlight generation still require the Mac video-file workflow.
