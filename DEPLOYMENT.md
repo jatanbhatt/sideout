@@ -4,6 +4,12 @@
 
 The Next.js project uses the `site` directory, the default Next.js build settings and a private Vercel Blob store. The optional Mac companion handles video analysis and reel creation. Watching synced film does not require a running Mac.
 
+## Pull requests
+
+[Sideout CI](https://github.com/jatanbhatt/sideout/actions/workflows/ci.yml) runs on pull requests into `main`, pushes to `main` and manual runs. It checks the web tests, Next.js production build and Python companion using fictional data on a GitHub-hosted runner. It needs no Vercel credentials. GitHub skips pull request runs while there are merge conflicts. Update your branch with `main`, resolve conflicts and push again.
+
+Check **Web and companion tests** in the pull request. The Vercel preview status is separate and may be blocked for another contributor. GitHub permissions and branch rules control who can merge. On this unprotected branch the checks are advisory. The Vercel build independently runs the web tests before it publishes.
+
 ## Release
 
 Vercel watches the private repository. A push or merge to `main` triggers a production build. Friends can submit pull requests on GitHub. On the [Hobby plan](https://vercel.com/docs/deployments/troubleshoot-project-collaboration), the deploying commit author must own the Vercel team. Have the owner review changes and create the merge commit using their linked GitHub account. Check the commit author and the Vercel deployment status, especially when a contributor authored the last commit.
