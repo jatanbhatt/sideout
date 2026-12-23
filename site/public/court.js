@@ -88,7 +88,7 @@ function paint(){
  renderStats(
  '<div id="alerts" role="status">'+(notice?'<p class="banner">'+E(notice)+button('Dismiss','dismiss')+'</p>':'')+banner+'</div>'+
  '<section class="split intro"><div><div class="eyebrow">'+(season?'Reviewed matches':(draft?'Draft · ':'')+E(display(g.date)))+'</div><h1>'+(season?'Season stats':E(g.title))+'</h1></div><div class="scores">'+strip+'</div></section>'+
- (draft?'<p class="warning">'+(g.youtubeId?'YouTube draft · Saved in this browser. Review contacts before approving.':g.status==='error'?E(g.message)+button('Retry','retry')+button('Review available tags','manual'):busyGame(g)?'Analysis in progress. This match is excluded from season totals.':'Unverified suggestions. Check identities, contacts and scores before saving. '+button('Review tags','review','dark'))+'</p>':'')+
+ (draft?'<p class="warning">'+(g.youtubeId?'YouTube draft · Saved in this browser. Review contacts before approving.':g.status==='error'?E(g.message)+button('Retry','retry')+button('Review available tags','manual'):busyGame(g)?E(g.message||'Analysis in progress')+' · Excluded from season totals.':'Unverified suggestions. Check identities, contacts and scores before saving. '+button('Review tags','review','dark'))+'</p>':'')+
  '<div class="metrics">'+metric('Hitting efficiency',q.hit,q.v('k')+' kills on '+q.att+' swings')+metric('Positive passes',pc(q.pass.positive,q.pass.total),q.pass.positive+' of '+q.pass.total+' graded 2 or 3')+metric('Side-out',...phase('them'))+metric('Won on serve',...phase('us'))+'</div>'+
  '<div class="split controls"><h2>Players</h2><div class="tools">'+(!season?'<select id="games" aria-label="Game">'+games().map(v=>opt(v.id,(v.approved?'':'Draft · ')+display(v.date)+' · '+v.title,selected)).join('')+'</select><select aria-label="Set" id="period">'+opt(0,'Full match',period)+tools+'</select>':'')+'<select id="mode" aria-label="Skill">'+groups.map((v,i)=>opt(i,v,mode)).join('')+'</select></div></div>'+
  table(['Player',season?'Matches':'Video',...cols[mode]],ps.map(p=>[button(p.name,'player:'+p.id,'name')+'<small>'+E(p.role)+'</small>',season?gs.filter(x=>x.players.some(y=>y.id===p.id)).length:filmLinks(g,p),...row(stats(rr,p.id),mode)]),['Team',season?gs.length:filmLinks(g),...row(q,mode)])+
@@ -113,9 +113,10 @@ function profile(p,rr){
 }
 const get=async(u,opts={})=>{const r=await fetch(u,{cache:'no-store',...opts});if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Request failed ('+r.status+')');return r.json()}
 const post=(u,b,type='application/json')=>get(u,{method:'POST',headers:{'X-Sideout':'1','Content-Type':type},body:type==='application/json'?JSON.stringify(b):b})
+let canImport=false
 async function poll(){
  if(guest)return
- try{const s=await get(MAC+'/api/local',{signal:AbortSignal.timeout(6000)});local=s.games;online=true;sessionStorage.setItem('mac','yes');model=s.model;status='Mac connected'}catch{online=false;status='Mac offline'}
+ try{const s=await get(MAC+'/api/local',{signal:AbortSignal.timeout(6000)});local=s.games;online=true;sessionStorage.setItem('mac','yes');model=s.model;canImport=s.youtube;status='Mac connected'}catch{online=false;status='Mac offline'}
 }
 function openGame(id){season=false;selected=id;person='';period=mode=0;paint()}
 function modal(title,body){const m=$('modal');m.innerHTML='<div class="split"><h2>'+E(title)+'</h2>'+button('Close','hide')+'</div>'+body;m.onclose=()=>{m.innerHTML=''};if(!m.open)m.showModal()}
@@ -201,14 +202,20 @@ function streamPlayer(node,id,onReady,onError){
  return clock
 }
 let reviewClock
-function add(youtube=false){
+function add(youtube=false,scan=false){
  const players=unique([seed,...games().reverse()]).flatMap(g=>g.players)
  modal('Add a game','<form id="newgame">'+(youtube?'<label>YouTube video URL<input type="url" id="youtube" required placeholder="https://www.youtube.com/watch?v=…"></label>':'<label>Game video<input type="file" id="film" accept="video/*,.mkv,.mov" required></label>')+'<div class="pair"><label>Match name<input required maxlength="90" id="title" placeholder="Opponent or tournament"></label><label>Date<input type="date" required id="date"></label><label>Our starting side<select id="side"><option value="near">Near the camera</option><option value="far">Across the net</option></select></label><label>Later set starts, optional<input id="times" placeholder="17:23, 36:10"></label></div><label><input type="checkbox" id="swap"> Switch sides at each listed set start</label><details open><summary>Lineup and shirts</summary><p>Uncheck absent players and update shirts for this game. Reuse each returning player’s row.</p><div id="players">'+unique(players).map(playerForm).join('')+'</div>'+button('Add player','more')+'</details><label><input type="checkbox" id="manual" '+(!model?'checked':'')+'> Tag manually instead</label><p>Automatic tags can miss plays and mix up shirts. Review the video before counting this game.</p><button class="dark" id="start">Process on Mac</button><p id="progress" role="status"></p></form>')
  if(youtube){
   $('manual').parentElement.nextElementSibling.remove()
   $('manual').parentElement.remove()
+  if(scan){
+   $('start').insertAdjacentHTML('beforebegin','<label><input type="checkbox" id="authorized" required> I have permission to download and analyze this recording.</label>')
+   $('start').textContent='Import and analyze on Mac'
+   $('progress').textContent='Saves one recording on this Mac, then generates draft tags and player reels. Review the results before approving.'
+  }else{
   $('start').textContent='Open stream'
   $('progress').textContent='Manual tagging only. Drafts and the unlisted video ID stay in this browser. Sync approved stats separately.'
+  }
  }
  const d=new Date();$('date').value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)
  $('newgame').onsubmit=upload
@@ -223,7 +230,18 @@ async function upload(e){
  const sets=$('times').value.split(',').filter(x=>x.trim()).map(timeSec)
  const info={title:$('title').value.trim(),date:$('date').value,side:$('side').value,sets,swap:$('swap').checked,manual:!!$('youtube')||$('manual').checked,players}
  if($('youtube')){
-  const game=linkedGame(info,youtubeId($('youtube').value))
+  const videoId=youtubeId($('youtube').value)
+  if($('authorized')){
+   $('start').disabled=true
+   $('progress').textContent='Sending match to the Mac…'
+   const game=await post(MAC+'/youtube',{...info,manual:false,videoId,authorized:$('authorized').checked})
+   $('modal').close()
+   await poll()
+   if(!local.some(g=>g.id===game.id))local.push(game)
+   openGame(game.id)
+   return
+  }
+  const game=linkedGame(info,videoId)
   $('modal').close()
   openGame(game.id)
   review()
@@ -540,9 +558,17 @@ async function go(a,x,y){
  if(a==='csv')csv()
  if(a==='backup')await bundle(cur())
  if(a==='import')importStats()
- if(a==='add')return modal('Add a game','<div class="tools">'+button('YouTube link','youtube','dark')+button('Video file on Mac','file')+'</div><p>Stream from YouTube for manual tagging, or use a local file for AI suggestions and reels.</p>')
+ if(a==='add')return modal('Add a game','<div class="tools">'+button('Analyze YouTube on Mac','ytScan','dark')+button('Stream and tag manually','youtube')+button('Video file on Mac','file')+'</div><p>Mac analysis saves a local video and creates suggested tags and reels. Stream only for manual review.</p>')
  if(a==='forget'&&streams.includes(cur())&&confirm('Remove this match and its tags from this browser? Any synced copy will remain.')){
   forgetStream(cur().id);openGame(games()[0].id);return
+ }
+ if(a==='ytScan'){
+  await poll()
+  if(!online||!model||!canImport){
+   const issue=!online?'Start the Sideout Mac helper and allow browser access to it.':!canImport?'Update the Mac helper and install yt-dlp and ffmpeg.':'Start Ollama with qwen3-vl:8b-instruct on port 11546.'
+   return modal('Mac analysis unavailable','<p>'+issue+'</p><div class="tools">'+button('Try again','ytScan','dark')+button('Stream and tag manually','youtube')+'</div>')
+  }
+  return add(true,true)
  }
  if(a==='youtube')return add(true)
  if(a==='file'||a==='connect'||a==='check'){await poll();if(online&&a!=='connect'){paint();add()}else{paint();connect()}}

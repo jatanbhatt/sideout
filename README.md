@@ -61,7 +61,7 @@ Open [the helper](http://127.0.0.1:18764) to add a test clip. Manual review work
 ## Review a YouTube match
 
 Run `node tools/demo.mjs --owner` to try the owner controls with a fictional roster.
-Choose **Add game → YouTube link**, paste an individual video URL, and enter
+Choose **Add game → Stream and tag manually**, paste an individual video URL, and enter
 match details. Playlist parameters and start offsets are ignored. Start playback
 before marking rallies and touches. Use YouTube's own speed controls.
 
@@ -71,5 +71,28 @@ Use **Remove browser copy** to clear a local match. On the hosted site,
 **Sync stats** sends approved tags and the video ID to the private owner library.
 The demo rejects writes to the library. Team access remains Finals-only.
 
-YouTube supplies playback and timestamps for manual review. Automatic tagging
-and downloadable highlight generation still require the Mac video-file workflow.
+YouTube supplies playback and timestamps for manual review. For AI suggestions and downloadable reels, use the Mac workflow below.
+
+### Analyze one authorized YouTube recording on the Mac
+
+Install the Mac helper dependencies above plus current versions of yt-dlp and
+FFmpeg on PATH (for example, `brew install yt-dlp ffmpeg`). Start the existing
+Ollama model on port 11546 and restart the updated helper. Use the helper at
+http://127.0.0.1:18764 or the owner workspace. Choose **Add game → Analyze
+YouTube on Mac**. Use only recordings you have permission to download and
+process. Check the lineup, shirt descriptions, starting side and set changes.
+Supply a video link, even when selecting a match from a playlist.
+
+The helper retrieves one accessible recording up to 720p, without browser
+cookies or account credentials. Allow local disk space for the source, converted
+film and reels. The source ID stays in the ignored game directory, and the
+temporary input is removed after conversion. The converted film remains on
+the Mac. A repeat submission opens the existing Mac match by video ID.
+A manual browser draft is separate and its annotations do not migrate.
+Review suggestions before approval. Approving from the hosted owner workspace
+uses the same automatic stats and reel sync as file uploads. If the video is
+unavailable, use your original file or Studio export.
+
+Run `.venv/bin/python tests/youtube_test.py` on macOS to exercise the import,
+queue, scanner and reel workflow with generated footage and simulated model
+responses. The test does not contact YouTube or Ollama.
