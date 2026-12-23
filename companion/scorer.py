@@ -2,7 +2,7 @@ from reels import *
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import os,sys,socket,threading,uuid,re,mimetypes,urllib.parse,hashlib,traceback
 from concurrent.futures import ThreadPoolExecutor
-SITE='https://sideout-film.vercel.app'
+SITE='https://sideout-vb.vercel.app'
 PORT=18764
 LOCAL='http://127.0.0.1:'+str(PORT)
 APP=ROOT.parent/'site/public'
@@ -110,7 +110,7 @@ class Service(BaseHTTPRequestHandler):
     if not b:break
     self.wfile.write(b);start+=len(b)
  def handle_api(self):
-  if self.headers.get('Host')!='127.0.0.1:'+str(PORT) or self.headers.get('Origin',LOCAL) not in (LOCAL,SITE,'http://127.0.0.1:5173','http://localhost:5173'):return self.send_error(403)
+  if self.headers.get('Host')!='127.0.0.1:'+str(PORT) or self.headers.get('Origin',LOCAL) not in (LOCAL,SITE,'https://sideout-film.vercel.app','http://127.0.0.1:5173','http://localhost:5173'):return self.send_error(403)
   url=self.path.split('?')[0]
   if self.command=='OPTIONS':return self.json({})
   if self.command=='GET':

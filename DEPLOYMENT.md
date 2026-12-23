@@ -1,6 +1,6 @@
 # Sideout on Vercel
 
-[Team film room](https://sideout-film.vercel.app/) · [Vercel project](https://vercel.com/jatan6/sideout) · [Deployments](https://vercel.com/jatan6/sideout/deployments)
+[Team film room](https://sideout-vb.vercel.app/) · [Vercel project](https://vercel.com/jatan6/sideout) · [Deployments](https://vercel.com/jatan6/sideout/deployments)
 
 The Next.js project uses the `site` directory, the default Next.js build settings and a private Vercel Blob store. The optional Mac companion handles video analysis and reel creation. Watching synced film does not require a running Mac.
 
@@ -50,6 +50,6 @@ Manage secrets in the project settings. Redeploy after a change. Changing a pass
 
 The initial match lives at `games/finals.json` with its rally times. Player reels use `reels/{gameId}/{version}/{playerId}.mp4`. The annotated game uses `reels/finals/annotated1/full.mp4`. The owner can import reviewed games and upload video directly to Blob. Additional matches stay in the owner library until team access is explicitly extended. Replacing a game can leave older versions in storage. Keep offline backups and check storage and transfer usage before adding games.
 
-The owner can use **Mac connection** on the team URL or export a reviewed game from the local helper and choose **Import game**. The helper accepts the exact production origin. If the domain changes, update the origin in `companion/scorer.py` and local links in `site/public/court.js`, then restart the helper.
+The owner can use **Mac connection** on the team URL or export a reviewed game from the local helper and choose **Import game**. The helper accepts both the production address and the earlier sideout-film.vercel.app link. If the domain changes, update the origin in `companion/scorer.py` and local links in `site/public/court.js`, then restart the helper.
 
 The earlier ChatGPT Sites source is preserved in the `sites-v12` tag. Its library and deployments are independent.

@@ -62,7 +62,7 @@ function scores(g){
 const score=g=>scores(g).map(x=>x[1]+'–'+x[2]).join('   ·   ')
 const tag=(v,t)=>'<div class="number"><span>'+v+'</span><b>'+t+'</b></div>'
 const brand=(action='home')=>'<button class="brand" type="button" data-do="'+E(action)+'" aria-label="Sideout home" title="Match overview"><svg width="34" height="34" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#103a32"/><g fill="none" stroke-width="2.3" stroke="#c6ff62"><circle cx="18" cy="18" r="12"/><path d="M18 18Q15 11 20 6 M18 18Q26 17 29 23 M18 18 Q14 25 7 23 M8 12Q9 17 12 20 M23 8Q21 10 21 13 M16 29 Q22 27 24 24"/></g></svg><span>Sideout</span></button>'
-const guideLink='<a class="buildLink" href="'+(onMac?'https://sideout-film.vercel.app':'')+'/build" target="_blank" rel="noopener">Build your own</a>'
+const guideLink='<a class="buildLink" href="'+(onMac?'https://sideout-vb.vercel.app':'')+'/build" target="_blank" rel="noopener">Build your own</a>'
 function renderStats(body){
  const main=app.querySelector?.('#matchSheet')
  if(main)main.innerHTML=body
@@ -216,7 +216,7 @@ async function bundle(g){
  download(g.date+'-'+g.id+'.sideout',new Blob([String(info.size).padStart(8,'0'),info,...clips],{type:'application/octet-stream'}))
 }
 function importStats(){
- if(onMac){modal('Import a game','<p>Use the <a href="https://sideout-film.vercel.app" target="_blank" rel="noopener">film room</a> to import an approved game from this Mac.</p>');return}
+ if(onMac){modal('Import a game','<p>Use the <a href="https://sideout-vb.vercel.app" target="_blank" rel="noopener">film room</a> to import an approved game from this Mac.</p>');return}
  busy=true;app.innerHTML='<main class="editor"><div class="split"><h2>Import a reviewed game</h2>'+button('Back to matches','return')+'</div><p>Choose the .sideout file from <b>Export → Export game with reels</b> in the Mac window. It includes the stats and player reels. A JSON backup imports stats only.</p><input type="file" id="backupFile" accept=".sideout,.json,application/octet-stream"><p id="result" role="status"></p></main>'
  $('backupFile').onchange=async e=>{const report=msg=>{if($('result'))$('result').textContent=msg;else{notice=msg;paint()}};try{
   const file=e.target.files[0];if(!file)return

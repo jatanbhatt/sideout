@@ -1,6 +1,6 @@
 # Sideout
 
-A volleyball film room for reviewing match and season stats, grading touches and jumping from the player table to video. The web app runs on [Vercel](https://sideout-film.vercel.app/) with private Blob storage. An optional Mac helper analyzes footage and makes highlight reels.
+A volleyball film room for reviewing match and season stats, grading touches and jumping from the player table to video. The web app runs on [Vercel](https://sideout-vb.vercel.app/) with private Blob storage. An optional Mac helper analyzes footage and makes highlight reels.
 
 ## Try it with fictional data
 
