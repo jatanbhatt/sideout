@@ -1,4 +1,4 @@
-> **Release warning for `mgmmavely`** — Keep this PR in draft while working. Opening, reopening or updating a ready PR into `main`, or marking it ready, can trigger automatic merge and production deployment after Sideout CI passes. [Release guide](https://github.com/jatanbhatt/sideout/blob/main/DEPLOYMENT.md)
+> **Release warning for all collaborators with write access** — Keep this PR in draft while working. Opening, reopening or updating a ready PR into `main`, or marking it ready, can trigger automatic merge and production deployment after Sideout CI passes. [Release guide](https://github.com/jatanbhatt/sideout/blob/main/DEPLOYMENT.md)
 
 ## What changed and why?
 

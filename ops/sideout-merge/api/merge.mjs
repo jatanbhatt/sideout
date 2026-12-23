@@ -1,5 +1,5 @@
 import {createHmac,timingSafeEqual} from 'node:crypto'
-import {repository,repoId,candidate,evaluate,identity} from '../lib/policy.mjs'
+import {canPublish,repository,repoId,candidate,evaluate,identity} from '../lib/policy.mjs'
 
 function reply(result,status=200) {
   return Response.json({result},{status,headers:{'Cache-Control':'no-store'}})
@@ -14,6 +14,7 @@ function github(token) {
         'User-Agent':'Sideout-merge','Content-Type':'application/json'},
       body:body?JSON.stringify(body):undefined
     })
+    if (response.status===404 && path.startsWith('/collaborators/')) return null
     if (!response.ok) throw new Error('github '+response.status)
     return response.json()
   }
@@ -37,7 +38,8 @@ export default {
       if (event==='ping') {
         if (!token) return reply('awaiting credential',503)
         const api=github(token)
-        await Promise.all([identity(api),api('/pulls?state=open&per_page=1'),api('/actions/workflows/464737394'),api('/git/ref/heads/main')])
+        const [owner]=await Promise.all([identity(api),api('/pulls?state=open&per_page=1'),api('/actions/workflows/464737394'),api('/git/ref/heads/main')])
+        if (!await canPublish(owner,api)) throw new Error('identity')
         return reply('ready')
       }
       if (event!=='workflow_run') return reply('ignored')
