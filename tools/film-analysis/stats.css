@@ -1,0 +1,110 @@
+.trial{background:#103a32;color:#d9efdf}
+.trial>div,.trial>div>div,.runsHead,.runList,.runList button,#savedList,#pin,.clipHead,.clipInfo,.clipTools,.clipTools div,.clipCount,#grades,.clipCount label{display:flex;align-items:center;gap:8px}
+.trial>div,.clipHead,.clipInfo,.clipTools,.clipCount{justify-content:space-between}
+.trial>div{max-width:1220px;margin:auto;padding:7px 4%;font-weight:600;font-size:13px}
+.trial a{color:inherit;border-radius:6px;text-decoration:none;padding:5px 12px;font-size:13px}
+.trial a[aria-current]{background:#ccf791;color:#15372f}
+.trial a:hover{text-decoration:underline}
+#app [data-do=leave],#app .buildLink,.navActions{display:none!important}
+#app nav:has(.pages){display:flex;justify-content:space-between;height:62px}
+#app .intro{padding:23px 0 18px}
+#app .metrics{padding:19px 0}
+.runs{display:flex;align-items:center;gap:22px;margin:16px 0;padding:12px 16px;background:white;border:1px solid #dce3df;border-radius:14px}
+.runsHead{flex-direction:column;align-items:start;gap:3px}
+#savedList{border:0;padding:0;background:none;font-size:13px;gap:5px;color:#126348}
+.runList{flex:1}
+.runList button{flex:1;text-align:left;border:0;border-left:1px solid #dce3df;border-radius:0;background:none;gap:12px;padding:3px 4px 3px clamp(10px,2vw,32px)}
+.runList button:hover{background:#f1f8f1}
+.runList small,.clipInfo small,#queue small{display:block;font-size:13px;font-weight:500}
+.runList b{font-size:17px;letter-spacing:-.02em}
+.runIcon,.result{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;flex:none}
+.W{background:#e1f4df;color:#0d6547}.L{background:#fff0e2;color:#964117}
+#app .controls{margin-top:21px}
+.hint{letter-spacing:0;font-size:13px;font-weight:500;margin-left:9px}
+.statClip{border:0;background:transparent;color:#086248;border-radius:6px;text-decoration:underline dotted #9ab9aa;text-underline-offset:5px;text-decoration-thickness:1.5px;font:inherit;padding:6px 7px;margin:-6px -7px;min-width:26px}
+.statClip:is(:focus-visible,:hover){background:#d7f4bb;text-decoration:none;color:#113a31}
+#clips{width:min(1100px,96vw);max-height:96dvh;padding:22px;overscroll-behavior:contain}
+#clips::backdrop{background:#051f1cd6;backdrop-filter:blur(3px)}
+body:has(#clips[open]){overflow:hidden}
+.clipHead small{font-size:11px;font-weight:700;letter-spacing:.11em}
+.clipHead h2{font-size:22px}
+#clips button,#clips select{font-size:14px;padding:8px 12px}
+#clips button[aria-pressed=true]{background:#103a32;color:white;border-color:#103a32}
+#clips button[aria-pressed=true] svg,#savedList:not(:disabled) svg{fill:currentColor}
+#clips select{padding-right:29px}
+#grades{flex-wrap:wrap;padding-top:14px}
+#grades:empty{display:none}
+#grades button{padding:7px 13px;border-radius:22px}
+.clipGrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;margin:16px 0}
+.clipGrid section{min-width:0}
+#localVideo{margin:0;aspect-ratio:20/13;max-height:53vh;object-fit:contain;background:#081915}
+.clipInfo{padding:13px 0}
+.clipTools{border-top:1px solid #e1eae4;padding-top:13px}
+.clipGrid aside{display:flex;flex-direction:column;min-height:0;border:1px solid #dce3df;border-radius:11px;overflow:hidden}
+.clipCount{background:#f3f7f3;padding:13px;font-size:14px;border-bottom:1px solid #dce3df}
+.clipCount label{font-weight:500;font-size:13px;margin:0;gap:3px;cursor:pointer}
+.clipCount input{accent-color:#146249}
+#queue{position:relative;overflow-y:auto;flex:1 1 0;overscroll-behavior:contain}
+#clips #queue button{display:flex;gap:9px;width:100%;align-items:center;text-align:left;border-radius:0;border:0;border-bottom:1px solid #edf1ef;padding:12px}
+#queue button small:last-child:not(span small){margin-left:auto}
+#queue button>small{margin-left:auto}
+#queue button[aria-current],#queue button:hover{background:#ecf8e8}
+#queue button[aria-current]{box-shadow:inset 3px 0 #177857}
+#queue b{font-weight:600;font-size:14px}
+.result{width:25px;height:25px;font-size:12px}
+#clipHint{display:block;font-size:12px}
+@media(max-width:850px){
+ .runs{display:block;padding:10px 13px}
+ .runsHead{flex-direction:row;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px}
+ .runList button:first-child{border:0;padding-left:0}
+ .runList button{padding-left:10px;gap:6px}
+ .runList small{font-size:11px}
+ .runList b{font-size:14px}
+ .clipGrid{grid-template-columns:1fr;gap:12px}
+ .clipGrid aside{height:220px}
+ #clips{padding:14px}
+ .clipTools div{gap:4px}
+ #clips button,#clips select{font-size:13px;padding:8px}
+ #clips select{padding-right:29px}
+ .clipGrid{margin:10px 0}
+ .clipHead h2{font-size:18px}
+ #grades{gap:5px}
+ #clips #grades button{font-size:12px;padding:6px 8px}
+}
+@media(max-width:620px){
+ .runList{gap:0;align-items:stretch}
+ .runList small{font-size:11px}
+ .straight{display:none}
+ .runList button{padding:0 3px 0 8px}
+ .runList b{font-size:13px;white-space:nowrap}
+ .runIcon{display:none}
+ .runList b{color:#176749;font-size:clamp(10px,3.15vw,14px);letter-spacing:-.04em}
+ .runList button:has(.L) b{color:#ae521e}
+ .hint{display:block;margin:2px 0}
+ .trial a{padding:5px 7px}
+ .clipInfo{font-size:14px}
+ .clipInfo small{font-size:12px}
+ #app nav .pages{flex:0 0 auto}
+}
+@media print{.trial,.runs,.hint{display:none}.statClip{color:inherit;text-decoration:none}}
+
+#matchSheet:has(.runs) #games:has(option:only-child){display:none}
+@media(max-width:620px){
+ .runs{padding:10px}
+ .runList button{min-width:0;justify-content:center;padding:0 2px;min-height:44px}
+ .runList small{font-size:clamp(10px,2.8vw,12px)}
+ .runList button span{text-align:center}
+ .hint{font-size:12px}
+}
+@media(max-width:370px){
+ .clipTools div{gap:2px}
+ #clips button,#clips select{font-size:12px;padding:7px 6px}
+ #clips select{padding-right:25px}
+ .trial>div,.trial a{font-size:12px}
+}
+#app nav:has(.pages){flex-wrap:nowrap;padding-block:0}
+#app nav .pages{width:auto;flex:0 0 auto;border:0;padding:0}
+@media(max-width:360px){
+ #app nav .brand{font-size:19px;gap:5px}
+ #app nav .pages button{padding-inline:5px}
+}
