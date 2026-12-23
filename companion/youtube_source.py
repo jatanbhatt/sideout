@@ -28,7 +28,7 @@ def stage(video_id, destination):
             '--no-cache-dir', '--no-warnings', '--quiet', '--no-simulate',
             '--match-filter', '!is_live & !is_upcoming & duration < 86400',
             '--max-filesize', '25G', '--socket-timeout', '20', '--retries', '2',
-            '-f', 'bv[height<=720]+ba/b[height<=720]',
+            '-f', 'bv[height=720][fps=30][vcodec^=avc1]+ba/bv[height<=720]+ba/b[height<=720]',
             '--merge-output-format', 'mkv', '-o', str(output),
             '--', 'https://www.youtube.com/watch?v=' + video_id,
         ]

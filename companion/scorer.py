@@ -1,3 +1,4 @@
+import shutil
 import youtube_source
 from reels import *
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -37,6 +38,31 @@ def validate(g):
   r['events'].sort(key=lambda z:z[0])
   for t,p,a in r['events']:check(p in ids and a in actions and 0<=t<=g['duration'])
  g['rallies'].sort(key=lambda r:r['t'])
+def convert(source,output):
+ # Preserve the 30 fps timeline used by the scorer. Only skip conversion for
+ # compatible constant-rate H.264 streams with square pixels and no rotation.
+ base=[FF,'-v','error','-y','-protocol_whitelist','file,pipe','-format_whitelist','mov,matroska,webm,avi,mpegts,mpeg','-i',str(source),'-map','0:v:0','-map','0:a:0?']
+ tail=['-c:a','aac','-movflags','+faststart',str(output)]
+ if (source.parent/'youtube').exists() and shutil.which('ffprobe'):
+  try:
+   probe=subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file,pipe','-format_whitelist','mov,matroska,webm','-select_streams','v:0','-show_streams','-of','json',str(source)],capture_output=True,check=True,timeout=15)
+   v=json.loads(probe.stdout)['streams'][0]
+   if (v['codec_name']=='h264' and v['width']==1280 and v['height']==720 and
+       v['avg_frame_rate']==v['r_frame_rate']=='30/1' and v['pix_fmt']=='yuv420p' and
+       v.get('sample_aspect_ratio','1:1')=='1:1' and not v.get('side_data_list')):
+    subprocess.run(base+['-c:v','copy']+tail,check=True,timeout=900)
+    return
+  except (OSError,subprocess.SubprocessError,KeyError,IndexError,ValueError):
+   pass
+ scaled=base+['-vf','scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30']
+ if sys.platform=='darwin':
+  try:
+   subprocess.run(scaled+['-c:v','h264_videotoolbox','-allow_sw','0','-b:v','5M','-pix_fmt','yuv420p']+tail,check=True,timeout=10800,stderr=subprocess.DEVNULL)
+   return
+  except subprocess.SubprocessError:
+   pass
+ subprocess.run(scaled+['-c:v','libx264','-preset','veryfast','-threads','5','-crf','21','-pix_fmt','yuv420p']+tail,check=True,timeout=10800)
+
 def process(g,kind):
  key=g['id'];folder=STORE/key;film=folder/'film.mp4';pending=folder/'source'
  try:
@@ -45,8 +71,7 @@ def process(g,kind):
     save(g,'Importing YouTube recording')
     youtube_source.stage((folder/'youtube').read_text(),pending)
    save(g,'Preparing video')
-   runargs=[FF,'-v','error','-y','-protocol_whitelist','file,pipe','-format_whitelist','mov,matroska,webm,avi,mpegts,mpeg','-i',str(pending),'-map','0:v:0','-map','0:a:0?','-vf','scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30','-c:v','libx264','-preset','veryfast','-threads','5','-crf','21','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',str(folder/'processing.mp4')]
-   subprocess.run(runargs,check=True,timeout=10800)
+   convert(pending,folder/'processing.mp4')
    (folder/'processing.mp4').replace(film)
   cap=cv.VideoCapture(str(film));g['duration']=round(cap.get(7)/30,3);cap.release()
   check(g['duration']>.3)
