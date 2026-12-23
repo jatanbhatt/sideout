@@ -2,7 +2,6 @@
 export const repository = 'jatanbhatt/sideout'
 export const repoId = 1507612073
 export const ownerId = 28418458
-export const michaelId = 372450968
 const workflowId = 464737394
 const workflowFile = '.github/workflows/ci.yml'
 const validSha = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)
@@ -23,9 +22,23 @@ export function candidate(payload) {
   return {number:link.number, base:link.base.sha, head:run.head_sha, id:run.id, attempt:run.run_attempt}
 }
 
+function human(user) {
+  return user?.type === 'User' && validId(user.id) && typeof user.login === 'string' &&
+    /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(user.login)
+}
+
+// GitHub maps Maintain to write and Triage to read. Match the immutable ID as well
+// as the login so a renamed or reassigned username cannot transfer eligibility.
+export async function canPublish(user,api) {
+  if (!human(user)) return false
+  const access = await api('/collaborators/'+encodeURIComponent(user.login)+'/permission')
+  return human(access?.user) && access.user.id === user.id &&
+    access.user.login === user.login && ['write','admin'].includes(access.permission)
+}
+
 export function eligible(pr, c) {
   return pr?.number === c.number && pr.state === 'open' && pr.draft === false &&
-    pr.merged === false && pr.user?.id === michaelId && pr.user.login === 'mgmmavely' &&
+    pr.merged === false && human(pr.user) &&
     sameRepo(pr.base?.repo) && sameRepo(pr.head?.repo) &&
     pr.base.ref === 'main' && pr.base.sha === c.base && pr.head.sha === c.head &&
     pr.head.ref !== 'main' && pr.mergeable === true &&
@@ -37,6 +50,7 @@ export async function identity(api) {
   if (user.id !== ownerId || user.login !== 'jatanbhatt' || !sameRepo(repo) ||
       repo.private !== true || repo.default_branch !== 'main' || !repo.allow_merge_commit)
     throw new Error('identity')
+  return user
 }
 
 export async function evaluate(c, api) {
@@ -59,7 +73,10 @@ export async function evaluate(c, api) {
   if (job?.conclusion !== 'success' || !['Test stats and permissions, type-check and build','Test companion']
       .every(name=>job.steps?.some(s=>s.name===name && s.conclusion==='success'))) return 'missing checks'
   // Recheck after fetching CI, then require GitHub to match the tested tip atomically.
-  if (!eligible(await api(path),c)) return 'pull request changed'
+  const [current,allowed] = await Promise.all([api(path),canPublish(pr.user,api)])
+  if (!eligible(current,c) || current.user.id !== pr.user.id || current.user.login !== pr.user.login)
+    return 'pull request changed'
+  if (!allowed) return 'insufficient access'
   const merged = await api(path+'/merge',{merge_method:'merge',sha:c.head})
   if (!merged.merged || !validSha(merged.sha)) throw new Error('merge declined')
   return 'merged'

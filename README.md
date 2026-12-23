@@ -16,12 +16,12 @@ Open [the local demo](http://127.0.0.1:4188) and try the match table, filters, p
 
 ## Work on a change
 
-**Michael's ready PRs can go live automatically.** See [agent instructions](AGENTS.md) and [how releases work](DEPLOYMENT.md) before opening a PR.
+**Ready PRs from anyone with write access can go live automatically.** See [agent instructions](AGENTS.md) and [how releases work](DEPLOYMENT.md) before opening a PR.
 
 1. Pull the latest `main` and create a branch in this repository, for example `git switch -c feature/serve-chart`.
 2. Use the demo to try your changes. Run the web and companion checks below. Use fictional data in screenshots.
 3. Push your branch and open a **draft** PR into `main`. Resolve any conflicts while it is still a draft.
-4. When ready to publish, choose **Ready for review**. For PRs by `mgmmavely`, passing Sideout CI can trigger a cloud merge and a production deployment without another click. Other contributors should coordinate a merge with the owner.
+4. When ready to publish, choose **Ready for review**. For same-repository PRs from human collaborators with write or admin access, passing Sideout CI can trigger a cloud merge and production deployment without another click. This includes the owner.
 
 A starting prompt for your own session follows.
 
