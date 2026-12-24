@@ -1,0 +1,109 @@
+#app nav:has(.labLinks) .pages{margin-left:auto}
+.labLinks,.labtop,.labtop>div:last-child,.labrow,.labrow>div,.labrow label,#mapControls,#vidBtns,#legend,.labrow.who>div{display:flex;align-items:center;gap:7px}
+.labLinks button{color:#0d614a;background:#fff;border-color:#cbded5;padding:7px 12px}
+#lab{width:min(1080px,97vw);max-height:95dvh;padding:0 23px 22px;overscroll-behavior:contain;scrollbar-gutter:stable}
+#lab::backdrop{background:#051f1dba;backdrop-filter:blur(4px)}
+body:has(#lab[open]){overflow:hidden}
+.labtop,.labrow{justify-content:space-between}
+.labtop{padding:16px 0 13px;border-bottom:1px solid #dce4df;background:white;margin-bottom:14px}
+.labtop small{font-size:11px;letter-spacing:.08em;font-weight:700}
+.labtop h2{font-size:25px}
+#lab h3{font-size:20px;letter-spacing:-.035em;line-height:1.2;margin:3px 0}
+#lab button,#lab select,#lab label{font-size:14px}
+#lab button{padding:8px 13px;line-height:1.35}
+#lab select{padding-block:7px}
+#lab button[aria-pressed=true],#lab #syncPlay{color:#edffce;background:#103a32;border-color:#103a32}
+#lab button:disabled{opacity:.46;cursor:default}
+#lab [hidden]{display:none!important}
+#lab #done{border:0;background:#f2f5f2;border-radius:50%;width:36px;height:36px;padding:0}
+#lab #seePoint,#lab #otherPlay,#lab #seeForm,#lab #swings{color:#096447;background:none;border:0;padding:4px 0;text-align:left}
+.mapGrid{display:grid;grid-template-columns:39fr 61fr;gap:26px;margin:14px 0 20px}
+.mapLeft,.mapRight{min-width:0}
+.mapLeft{border:1px solid #e1e9e6;padding:12px;border-radius:14px;background:#f8faf7}
+#courtGraphic{max-width:min(100%,44vh);margin:auto}
+.netTop,.courtFoot{text-align:center;letter-spacing:.18em;font-weight:700;font-size:10px;color:#44645c}
+.courtBox{position:relative;aspect-ratio:1}
+.courtBox svg{display:block;width:100%}
+#lab .pin{position:absolute;transform:translate(-50%,-50%);display:grid;place-content:center;border-radius:50%;color:white;background:var(--point);border:1.5px solid white;box-shadow:0 1px 4px #051f1d4a;width:24px;height:24px;padding:0;font-size:11.5px;font-weight:750}
+#lab .pin[aria-pressed=true],#lab .pin:hover{background:var(--point);outline:2px solid #183a33;outline-offset:2px;z-index:2}
+#mapControls,#legend{justify-content:center;margin:10px 0 6px;flex-wrap:wrap}
+#legend span{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600}
+#legend i{border-radius:50%;display:inline-block;width:9px;height:9px}
+#sample,.labLimit{display:block;font-size:12px;line-height:1.4}
+#playSpot{display:block;aspect-ratio:20/13;max-height:40vh;margin:12px 0 8px;background:#0d2421}
+#vidBtns{flex-wrap:wrap}
+#caption,.advice,.drill{font-size:14px;line-height:1.5;margin:12px 0 8px}
+.advice{background:#ecf7e9;border-radius:12px;padding:12px 15px;color:#123e33}
+.advice b,.drill b{margin-right:7px}
+#spotList{display:flex;gap:8px;overflow-x:auto;padding:8px 0 11px;scrollbar-width:thin}
+#lab #spotList button{flex:none;text-align:left;font-size:13px}
+#spotList button small{display:block;font-size:12px;font-weight:500;color:inherit}
+#lab .labrow>div{flex-wrap:wrap}
+#lab #swings,.mapRight #seePoint{white-space:nowrap}
+.typeLine{margin:17px 0 9px}
+#swingCompare{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#swingCompare article{min-width:0}
+#swingCompare article>.labrow{font-size:14px;background:#113e36;color:white;padding:9px 14px;border-radius:12px 12px 0 0}
+#swingCompare article:last-child>.labrow{background:#704126}
+#swingCompare small{color:inherit}
+.swingScreen{position:relative;margin:auto;width:min(100%,55vh);aspect-ratio:4/3}
+.swingScreen img,.swingScreen svg{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.swingScreen img{border-radius:0 0 10px 10px}
+.swingScreen svg{filter:drop-shadow(0 1px 1.5px #072319)}
+#swingCompare p{margin:8px 0;font-size:14px;line-height:1.4}
+.trackNotes{font-size:14px}
+.trackNotes b{white-space:nowrap}
+#lab input{accent-color:#176749;cursor:pointer}
+#frame{display:block;width:100%;padding:0;height:24px;margin:3px 0 9px}
+#lab .labrow label{margin:0;font-weight:500;white-space:nowrap}
+@media(max-width:820px){
+ #app nav:has(.labLinks){height:auto;flex-wrap:wrap;gap:6px;padding-block:8px}
+ #lab{padding:0 14px 16px}
+ .mapGrid{gap:15px}
+ #lab button,#lab select,#lab label{font-size:13px}
+ #lab button{padding:8px 10px}
+ #lab .labrow{flex-wrap:wrap}
+ #lab .pin{width:20px;height:20px;font-size:10px}
+}
+@media(max-width:700px){
+ #app nav:has(.labLinks) .labLinks{order:5;width:100%}
+ .labLinks button{flex:1;font-size:13px}
+ .mapGrid{grid-template-columns:1fr}
+ #courtGraphic{max-width:310px}
+ #lab{width:98vw;padding:0 11px 15px}
+ #lab .labtop{padding:10px 0;position:sticky;top:0;z-index:5;margin-bottom:10px}
+ #lab .labtop h2{font-size:20px}
+ #lab .labtop small{font-size:9px}
+ #lab .labtop button{font-size:12px;padding:7px}
+ #lab .labrow.switchSide label{font-size:0;gap:0}
+ #lab #typeChoice{max-width:122px;padding-left:7px;font-size:12px}
+ #lab button{font-size:12px;padding:8px}
+ #lab .pin{width:21px;height:21px;font-size:11px}
+ .mapLeft{padding:7px}
+ #legend{gap:3px 7px}
+ #legend span,#sample{font-size:11px}
+ #swingCompare{gap:6px}
+ #swingCompare article>.labrow{padding:6px 8px;font-size:13px;gap:1px;flex-direction:column;align-items:start}
+ #swingCompare small{font-size:11px}
+ #swingCompare p,.trackNotes small{font-size:12px}
+ #lab h3{font-size:17px}
+ #lab .playBoth>div{flex:1 0 100%}
+ #lab .playBoth button{flex:1}
+ .playBoth #syncPlay{white-space:nowrap;flex:2}
+ #lab #vidBtns{gap:4px}
+ #lab #vidBtns button{flex:auto;padding-inline:6px}
+ .typeLine{margin:10px 0}
+}
+@media print{.labLinks{display:none}}
+.mapRight>.labrow>div{display:block}
+.spotFilm{position:relative;aspect-ratio:20/13;width:min(100%,61.54vh);margin:12px auto 8px}
+.spotFilm #playSpot{margin:0;max-height:none;width:100%;height:100%}
+#onFilm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#vidBtns{justify-content:center}
+#lab #typeChoice{max-width:145px}
+#lab button:focus-visible{outline:2px solid #438972;outline-offset:2px}
+@media(max-width:600px){
+ #lab #typeChoice{max-width:110px}
+ #lab .mapRight .labrow{gap:4px}
+ .mapLeft{padding:7px}
+}
