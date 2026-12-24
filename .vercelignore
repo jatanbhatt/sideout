@@ -1,0 +1,12 @@
+.env*
+**/.env*
+companion/
+**/companion_test.py
+tools/
+**/*.mp4
+**/*.mov
+**/*.sideout
+**/node_modules
+**/.next
+**/__pycache__
+ops/

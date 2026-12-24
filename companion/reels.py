@@ -45,7 +45,11 @@ def render(game,src,folder):
     header=Image.new('RGB',(1280,156),'#102839');d=ImageDraw.Draw(header)
     def text(x,y,line,size,maxw,color='white'):
      while size>=12:
-      f=ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf',size)
+      try:
+       f=ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf',size)
+      except OSError:
+       # GitHub's Linux runners do not have the macOS system fonts.
+       f=ImageFont.load_default(size=size)
       if f.getlength(line)<maxw:break
       size-=1
      d.text((x,y),line,color,font=f,anchor='lm')
