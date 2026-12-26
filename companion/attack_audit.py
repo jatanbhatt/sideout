@@ -6,44 +6,11 @@ from pathlib import Path
 
 from reels import actions, assemble
 from context_detection import reconcile
+from hybrid import align, combine
 
 from action_types import FAMILY, GROUPS
 
 ATTACK = GROUPS['attack']
-
-
-def align(reference, predictions, tolerance):
-    """Match chronological contacts once each. Maximize matches, then minimize drift."""
-    n = len(predictions)
-    previous = [(0, 0)] * (n + 1)
-    steps = []
-    for time, _, _ in reference:
-        row = [(0, 0)]
-        moves = bytearray(n + 1)
-        for j, (stamp, _, _) in enumerate(predictions, 1):
-            best = previous[j]
-            if row[-1] > best:
-                best, moves[j] = row[-1], 1
-            delta = abs(time - stamp)
-            if delta <= tolerance:
-                count, score = previous[j-1]
-                candidate = count + 1, score - delta
-                if candidate > best:
-                    best, moves[j] = candidate, 2
-            row.append(best)
-        previous = row
-        steps.append(moves)
-    matches = {}
-    i, j = len(reference), n
-    while i and j:
-        move = steps[i-1][j]
-        if move == 2:
-            matches[i-1] = j-1
-        if move != 1:
-            i -= 1
-        if move:
-            j -= 1
-    return matches
 
 
 def contacts(rallies):
@@ -147,6 +114,7 @@ def main():
     parser.add_argument('reviewed', type=Path)
     parser.add_argument('--tolerance', type=float, default=.5)
     parser.add_argument('--decisions', type=Path, help='JSON list of [seconds, action code] pairs')
+    parser.add_argument('--secondary', type=Path, help='Cached second scan of the same film')
     args = parser.parse_args()
     if not 0 <= args.tolerance <= 2:
         parser.error('Use a tolerance from 0 to 2 seconds.')
@@ -159,6 +127,11 @@ def main():
     contextual = reconcile(raw, game['sets'])
     stages['sequence_raw'] = [e for e in contextual if e[2] in actions]
     stages['sequence_assembled'] = contacts(assemble(contextual, game['sets']))
+    if args.secondary:
+        secondary = [e for chunk in json.loads(args.secondary.read_text()) for e in chunk]
+        hybrid = combine(raw, secondary, game['sets'], args.tolerance)
+        stages['hybrid_raw'] = [e for e in hybrid if e[2] in actions]
+        stages['hybrid_assembled'] = contacts(assemble(hybrid, game['sets']))
     if args.decisions:
         revised = reviewed_scan(raw, json.loads(args.decisions.read_text()))
         stages['reviewed_raw'] = [e for e in revised if e[2] in actions]

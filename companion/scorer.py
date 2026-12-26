@@ -1,5 +1,6 @@
 from reels import *
 import context_detection as detector
+import hybrid
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import os,sys,socket,threading,uuid,re,mimetypes,urllib.parse,hashlib,traceback
 from concurrent.futures import ThreadPoolExecutor
@@ -51,7 +52,8 @@ def process(g,kind):
   if pending.exists():pending.unlink()
   if kind=='scan':
    if not ready():raise RuntimeError('Model unavailable. Restart the Mac helper or switch to manual review.')
-   context=os.getenv('SIDEOUT_CONTEXT_SCAN')=='1'
+   selective=os.getenv('SIDEOUT_HYBRID_SCAN')=='1'
+   context=not selective and os.getenv('SIDEOUT_CONTEXT_SCAN')=='1'
    d=g['duration'];cache=folder/('context-segments.json' if context else 'segments.json')
    chunks=read(cache) if cache.exists() else []
    g['status']='scan'
@@ -69,7 +71,7 @@ def process(g,kind):
      if len(frames)>=2:
       for retry in range(2):
        try:
-        pred=analyze(frames,g['players'],side)
+        pred=analyze(frames,g['players'],side,allow_unclear=selective)
         for e in pred:
          t=round(start+e['frame']/3,2)
          if 0<=e['frame']<len(frames) and t<d:events.append([t,e['player'],e['action']])
@@ -80,6 +82,9 @@ def process(g,kind):
     if not context:g['rallies']=assemble(sum(chunks,[]),g['sets'])
    if context:g['rallies']=assemble(detector.reconcile(sum(chunks,[]),g['sets']),g['sets'])
    g['incomplete']=len(chunks)*6<d-.1
+   if selective and not g['incomplete']:
+    save(g,'Checking unclear contacts')
+    g['rallies']=assemble(hybrid.refine(g,folder,sum(chunks,[])),g['sets'])
   validate(g)
   g['status']='render';save(g,'Building player reels')
   render(g,film,folder/'reels')

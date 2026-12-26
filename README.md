@@ -140,3 +140,26 @@ raw and assembled predictions with sequence_raw and sequence_assembled
 using the same reference. Replaying a cache measures sequence changes only.
 Compare fresh scans to evaluate the visual classifier. This experiment
 has no measured accuracy gain yet.
+
+### Hybrid scan and offline replay
+
+Set `SIDEOUT_HYBRID_SCAN=1` on the Mac companion to keep the standard scan
+and revisit only six-second windows containing an observed unclear touch
+(`u`). This takes precedence over full contextual scanning. Fresh first passes
+can emit `u` in this mode. Existing segments are reused without regeneration.
+At most four new windows are attempted per run. Each can include one second
+of context on either side. A set boundary may split a window into two calls.
+Completed windows are cached separately in hybrid-windows.json. A failed
+second pass leaves the original labels intact.
+
+The merger aligns all observed contacts once per set within half a second.
+It changes only unclear action labels. Player IDs, timestamps, known grades
+and rally markers stay intact. Missing contacts still require review.
+
+For a model-free comparison, use two caches covering the same film interval
+and a reference trimmed to that interval. Inspect the assembled and
+hybrid_assembled stages side by side.
+
+```sh
+.venv/bin/python companion/attack_audit.py private/segments.json private/reviewed.json --secondary private/second.json
+```
