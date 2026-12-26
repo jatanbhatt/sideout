@@ -143,7 +143,138 @@ async function upload(e){
  await poll();openGame(g.id)
  }catch(err){if($('progress')){$('progress').textContent=err.message;$('start').disabled=false}}
 }
+// Review pointers reference the draft events, never a second copy of the stats.
+function reviewItems(game){
+ const items=[]
+ game.rallies.forEach((r,i)=>{
+  if(r.w==='R')return
+  const events=[...r.events].sort((a,b)=>a[0]-b[0])
+  events.forEach((event,j)=>{
+   const [time,id,code]=event
+   const reason=id==='?'?'Unknown player':code==='u'?'Unclear action':''
+   if(reason)items.push({i,event,time,reason})
+   if(skippedSets.has(event)||!['s1','s2','s3'].includes(code))return
+   const end=Math.min(game.duration,game.rallies[i+1]?.t??Infinity,events[j+1]?.[0]??Infinity)
+   if(end-time>3 || (!events[j+1] && end-time>1.2)){
+    items.push({i,event,time:time+1,reason:'Check after set',gap:true})
+   }
+  })
+ })
+ return items.sort((a,b)=>a.time-b.time)
+}
+const stillTime=t=>fmt(t)+'.'+String(Math.floor(t*100+1e-6)%100).padStart(2,'0')
+function stillTimes(time,duration){
+ return [...new Set([-.4,0,.4].map(delta=>Math.max(0,Math.min(duration-1/30,time+delta))))]
+}
+function reviewFrames(panel,film,item){
+ const strip=panel.querySelector('.stillStrip')
+ const times=stillTimes(item.time,editing.duration)
+ const source=document.createElement('video')
+ source.muted=true
+ source.playsInline=true
+ source.preload='auto'
+ let index=0
+ const stop=()=>{
+  panel.stopFrames=null
+  source.onloadedmetadata=source.onseeked=source.onerror=null
+  source.removeAttribute('src')
+  source.load()
+ }
+ panel.stopFrames=stop
+ const focus=time=>{
+  film.pause()
+  film.currentTime=time
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(times[j]===time)))
+ }
+ const buttons=times.map(time=>{
+  const b=document.createElement('button')
+  b.innerHTML='<canvas width="480" height="270"></canvas>'+stillTime(time)
+  b.onclick=()=>focus(time)
+  strip.append(b)
+  return b
+ })
+ focus(times.reduce((a,b)=>Math.abs(a-item.time)<Math.abs(b-item.time)?a:b))
+ source.onerror=()=>{
+  strip.textContent='Stills unavailable. Use the video above to check the touch.'
+  stop()
+ }
+ source.onloadedmetadata=()=>{source.currentTime=times[0]}
+ source.onseeked=()=>{
+  if(!panel.isConnected)return stop()
+  const canvas=buttons[index].firstElementChild
+  canvas.getContext('2d').drawImage(source,0,0,480,270)
+  if(++index===times.length)stop()
+  else source.currentTime=times[index]
+ }
+ source.src=film.currentSrc||film.src
+}
+function stillReview(r,selected){
+ const film=$('reviewVideo')
+ $('stillReview')?.stopFrames?.()
+ $('stillReview')?.remove()
+ if(!film||editing.youtubeId||!film.readyState)return
+ const panel=document.createElement('section')
+ panel.id='stillReview'
+ film.after(panel)
+ const queue=reviewItems(editing)
+ const item=selected||queue.find(q=>q.i===editingAt)
+ const rows=[...$('editPanel').querySelectorAll('.event')]
+ rows.forEach((row,j)=>{
+  row.classList.toggle('focusedTouch',r.events[j]===item?.event)
+  row.querySelector('.showStill')?.remove()
+  const event=r.events[j],b=document.createElement('button')
+  b.className='showStill'
+  b.textContent='Still'
+  b.title='Inspect '+stillTime(event[0])
+  b.onclick=()=>stillReview(r,{i:editingAt,event,time:event[0],reason:actions[event[2]]})
+  row.append(b)
+ })
+ const next=queue.find(q=>q.time>(item?.time??r.t))||queue[0]
+ if(!item&&!next)return
+ panel.innerHTML='<div class="split"><strong></strong></div><div class="stillStrip"></div>'
+ const header=panel.firstElementChild
+ header.firstChild.textContent=item?item.reason+' · '+stillTime(item.time):'Review suggestions'
+ if(next && (queue.length>1||next.event!==item?.event||!!next.gap!==!!item?.gap)){
+  const jump=document.createElement('button')
+  jump.textContent='Next check · '+queue.length
+  jump.onclick=()=>{
+   editingAt=next.i
+   drawEditor(false)
+   if(queue.find(q=>q.i===editingAt)!==next)stillReview(editing.rallies[next.i],next)
+  }
+  header.append(jump)
+ }
+ if(!item)return
+ reviewFrames(panel,film,item)
+ const note=document.createElement('p')
+ panel.append(note)
+ if(item.gap){
+  const skip=document.createElement('button')
+  skip.textContent='Dismiss for now'
+  skip.onclick=()=>{skippedSets.add(item.event);stillReview(r)}
+  panel.append(skip)
+  note.textContent='Possible missing touch. Select a frame or adjust the video, then use Add touch here only if you see contact.'
+  return
+ }
+ note.textContent=actions[item.event[2]]+' · Choose the player for this touch'
+ const lineup=document.createElement('div')
+ lineup.className='tools'
+ panel.append(lineup)
+ for(const p of [...editing.players,{name:'Unknown',id:'?'}]){
+  const b=document.createElement('button')
+  b.textContent=p.name
+  b.setAttribute('aria-pressed',String(p.id===item.event[1]))
+  b.onclick=()=>{
+   item.event[1]=p.id
+   rows[r.events.indexOf(item.event)].querySelector('[data-field=id]').value=p.id
+   stillReview(r,{...item,reason:p.name})
+  }
+  lineup.append(b)
+ }
+}
+let skippedSets=new WeakSet()
 function review(){
+ skippedSets=new WeakSet()
  const g=cur();editing=structuredClone(g);editingAt=0
  app.innerHTML='<main class="editor"><div class="split"><h2>'+E(g.title)+'</h2><div class="tools">'+button('Cancel','cancel')+button('Save draft','draft')+button('Approve & build reels','approve','dark')+'</div></div><p>Check each suggestion against the film. Remove false contacts, add missing rallies and set the outcome. Unknown players count only for the team. '+(g.incomplete?'Scan stopped early. ':'')+(g.skipped?.length?g.skipped.length+' parts need manual review.':'')+'</p><div class="editGrid"><div><video controls playsinline id="reviewVideo" src="'+MAC+'/media/'+g.id+'/film"></video><div class="tools">'+button('New rally here','newr')+button('Add touch here','touch')+button('Slow motion','slow')+'</div><p id="feedback"></p></div><section id="editPanel"></section></div></main>'
  $('reviewVideo').onloadedmetadata=()=>drawEditor(true);drawEditor(false)
@@ -152,14 +283,16 @@ const field=(label,html)=>'<label>'+label+html+'</label>'
 function drawEditor(seek){
  const ar=editing.rallies,v=$('reviewVideo');editingAt=Math.min(Math.max(editingAt,0),Math.max(ar.length-1,0))
  const i=editingAt,r=ar[i]
- if(!r){$('editPanel').innerHTML='<p>Play the film and choose New rally here to begin tagging.</p>';return}
+ if(!r){$('stillReview')?.stopFrames?.();$('stillReview')?.remove();$('editPanel').innerHTML='<p>Play the film and choose New rally here to begin tagging.</p>';return}
  if(seek)v.currentTime=Math.max(0,r.t-2)
  const sel=(key,values,val)=>'<select data-field="'+key+'">'+options(values,val)+'</select>'
  $('editPanel').innerHTML='<div class="tools">'+button('Prev','prev')+'<select aria-label="Rally" id="rally">'+ar.map((x,j)=>opt(j,'Rally '+(j+1)+' · '+fmt(x.t),i)).join('')+'</select>'+button('Next','next')+'</div><div class="tools">'+field('Set',sel('s',Object.fromEntries(Array.from({length:10},(_,n)=>[n+1,n+1])),r.s))+field('Server',sel('serve',{us:'Us',them:'Opponent','?':'Unknown'},r.serve))+field('Point',sel('w',{W:'Won',L:'Lost','?':'Unclear',R:'Exclude'},r.w))+'</div>'+
  '<p>Seconds · Player · Action</p>'+r.events.map(([t,id,a],j)=>'<div class="event" data-e="'+j+'"><input aria-label="Time in seconds" type="number" step=".1" min="0" max="'+editing.duration+'" value="'+t+'">'+sel('id',{'?':'Unknown',...Object.fromEntries(editing.players.map(p=>[p.id,p.name]))},id)+sel('action',actions,a)+button('Play','seek:'+j)+button('×','drop:'+j)+'</div>').join('')+'<div class="tools">'+button('Set rally start here','mark')+button('Remove rally','remove')+'</div>'
  $('rally').onchange=e=>{editingAt=+e.target.value;drawEditor(true)}
  $('editPanel').onchange=e=>{const z=e.target,box=z.closest('.event');if(box){const j=+box.dataset.e;const triple=r.events[j];triple[0]=+box.children[0].value;triple[1]=box.children[1].value;triple[2]=box.children[2].value}
- else if(z.dataset.field)r[z.dataset.field]=z.dataset.field==='s'?+z.value:z.value}
+ else if(z.dataset.field)r[z.dataset.field]=z.dataset.field==='s'?+z.value:z.value
+ stillReview(r)}
+ stillReview(r)
 }
 async function editAction(a,n){
  const ar=editing.rallies,r=ar[editingAt],v=$('reviewVideo'),t=Math.round(v.currentTime*10)/10
@@ -169,7 +302,7 @@ async function editAction(a,n){
   if(a==='approve'&&!confirm('Count this reviewed match in season totals and regenerate reels? '+(onMac?'Use Sideout to sync later.':'Approved stats and player clips will sync to your film room.')))return
   const g=await post(MAC+'/edit',{id:editing.id,version:editing.version,approved:a==='approve',rallies:ar})
   if(a==='approve'&&!onMac)auto.add(g.id)
-  editing=null;await poll();openGame(g.id);return
+  $('stillReview')?.stopFrames?.();editing=null;await poll();openGame(g.id);return
  }
  if(a==='prev')editingAt--
  if(a==='next')editingAt++
@@ -177,7 +310,7 @@ async function editAction(a,n){
  if(a==='newr'){const neo={t,s:1+editing.sets.filter(s=>s<=t).length,serve:'?',w:'?',events:[]};ar.push(neo);ar.sort((a,b)=>a.t-b.t);editingAt=ar.indexOf(neo)}
  if(a==='remove'&&confirm('Remove this rally and its contacts?'))ar.splice(editingAt,1)
  if(a==='mark')r.t=t
- if(a==='touch'){if(!r){await editAction('newr');return editAction('touch')}r.events.push([t,'?','u'])}
+ if(a==='touch'){if(!r){await editAction('newr');return editAction('touch')}r.events.push([t,'?','u']);r.events.sort((a,b)=>a[0]-b[0])}
  if(a==='seek'){v.currentTime=Math.max(0,r.events[n][0]-2);v.play().catch(()=>{});return}
  if(a==='drop')r.events.splice(n,1)
  drawEditor(a==='prev'||a==='next')
