@@ -6,7 +6,9 @@ from pathlib import Path
 
 from reels import actions, assemble
 
-ATTACK = {'k', 'h', 'e'}
+from action_types import FAMILY, GROUPS
+
+ATTACK = GROUPS['attack']
 
 
 def align(reference, predictions, tolerance):
@@ -48,12 +50,11 @@ def contacts(rallies):
                   key=lambda e: e[0])
 
 
-def audit(reference, predictions, tolerance=.5):
-    matched = align(reference, predictions, tolerance)
-    counts = Counter(predicted=sum(e[2] in ATTACK for e in predictions))
+def group_report(reference, predictions, matched, codes):
+    counts = Counter(reviewed=0, detected=0, exact=0, predicted=sum(e[2] in codes for e in predictions))
     players = {}
     for i, (_, player, code) in enumerate(reference):
-        if code not in ATTACK:
+        if code not in codes:
             continue
         line = players.setdefault(player, Counter())
         line['reviewed'] += 1
@@ -61,12 +62,14 @@ def audit(reference, predictions, tolerance=.5):
             line['missing'] += 1
             continue
         _, who, what = predictions[matched[i]]
-        if what not in ATTACK:
+        if what not in codes:
             line['other_action'] += 1
             continue
         line['detected'] += 1
         if what != code:
             line['wrong_outcome'] += 1
+        else:
+            line['exact'] += 1
         if player != '?':
             if who == '?':
                 line['unknown_player'] += 1
@@ -80,18 +83,33 @@ def audit(reference, predictions, tolerance=.5):
     discrepancies = []
     for i, event in enumerate(reference):
         candidate = predictions[matched[i]] if i in matched else None
-        if event[2] in ATTACK or (candidate and candidate[2] in ATTACK):
+        if event[2] in codes or (candidate and candidate[2] in codes):
             if not candidate or event[2] != candidate[2] or (
                     event[1] != '?' and event[1] != candidate[1]):
                 discrepancies.append(dict(reference=event, prediction=candidate))
     used = set(matched.values())
     for j, event in enumerate(predictions):
-        if j not in used and event[2] in ATTACK:
+        if j not in used and event[2] in codes:
             discrepancies.append(dict(reference=None, prediction=event))
     discrepancies.sort(key=lambda pair: (pair['reference'] or pair['prediction'])[0])
     return dict(totals=counts, players=players, discrepancies=discrepancies,
                 precision=counts['detected']/counts['predicted'] if counts['predicted'] else None,
                 recall=counts['detected']/counts['reviewed'] if counts['reviewed'] else None)
+
+
+def action_report(reference, predictions, tolerance=.5):
+    # Align once across all actions so a nearby wrong label cannot be reused.
+    matched = align(reference, predictions, tolerance)
+    groups = {name: group_report(reference, predictions, matched, codes)
+              for name, codes in GROUPS.items()}
+    return dict(by_action=groups,
+                unclear_reference=sum(e[2] == 'u' for e in reference),
+                unclear_predictions=sum(e[2] == 'u' for e in predictions))
+
+
+def audit(reference, predictions, tolerance=.5):
+    """Compatibility for existing attack-only replay scripts."""
+    return group_report(reference, predictions, align(reference, predictions, tolerance), ATTACK)
 
 
 def read_reference(path):
@@ -108,8 +126,9 @@ def reviewed_scan(raw, decisions):
     """Apply explicit film review to a copy. Never infer an outcome from a gap."""
     rows = list(raw)
     for stamp, code in decisions:
-        if not isinstance(stamp, (int, float)) or not 0 <= stamp < float('inf') or code not in ATTACK:
-            raise ValueError('Expected seconds and a reviewed attack code')
+        if (type(stamp) not in (int, float) or not 0 <= stamp < float('inf')
+                or not isinstance(code, str) or code not in FAMILY):
+            raise ValueError('Expected seconds and a reviewed action code')
         near = [i for i, event in enumerate(rows) if abs(event[0]-stamp) <= .5]
         if not near:
             rows.append([stamp, '?', code])
@@ -126,7 +145,7 @@ def main():
     parser.add_argument('segments', type=Path)
     parser.add_argument('reviewed', type=Path)
     parser.add_argument('--tolerance', type=float, default=.5)
-    parser.add_argument('--decisions', type=Path, help='JSON list of [seconds, attack code] pairs')
+    parser.add_argument('--decisions', type=Path, help='JSON list of [seconds, action code] pairs')
     args = parser.parse_args()
     if not 0 <= args.tolerance <= 2:
         parser.error('Use a tolerance from 0 to 2 seconds.')
@@ -140,7 +159,7 @@ def main():
         revised = reviewed_scan(raw, json.loads(args.decisions.read_text()))
         stages['reviewed_raw'] = [e for e in revised if e[2] in actions]
         stages['reviewed_assembled'] = contacts(assemble(revised, game['sets']))
-    print(json.dumps({key: audit(ref, rows, args.tolerance) for key, rows in stages.items()},
+    print(json.dumps({key: action_report(ref, rows, args.tolerance) for key, rows in stages.items()},
                      indent=2))
 
 

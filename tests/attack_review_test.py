@@ -18,7 +18,7 @@ class ReviewTest(unittest.TestCase):
                   (15,'?','u'), (29.8,'?','s1'), (30.1,'?','u')]
         queue = list(candidates(self.game, reversed(events)))
         self.assertEqual([(x['t'],x['reason']) for x in queue],
-                         [(15,'unclear_after_set'),(9,'gap_after_set'),(3,'quick_attack')])
+                         [(15,'unclear_after_set'),(9,'gap_after_set'),(3,'quick_attack'),(30.1,'unclear_contact')])
 
     def test_gap_before_dig_requires_same_set_and_live_sequence(self):
         events = [(2,'?','f'), (9,'?','d'), (26,'?','f'), (33,'?','d'),
@@ -30,7 +30,7 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(reviewed_scan(raw, [[10.1,'h'],[7,'k']]),
                          [[7,'?','k'],[10,'a','h'],[14,'?','d']])
         self.assertEqual(raw, [[10,'a','u'], [14,'?','d']])
-        for bad in [[[14,'k']], [[2,'e'],[2,'k']], [[1,'s1']], [[-1,'h']]]:
+        for bad in [[[14,'k']], [[2,'e'],[2,'k']], [[1,'opp']], [[-1,'h']]]:
             with self.assertRaises(ValueError):
                 reviewed_scan(raw, bad)
 
@@ -51,6 +51,8 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(len(fetch.call_args.args[1]['images']),2)
         fetch.return_value = dict(response='{"contact":"attack","outcome":"uncertain","evidence":"tip"}')
         self.assertEqual(inspect_clip('film',1,'near',0,2)['outcome'],'uncertain')
+        fetch.return_value = dict(response='{"contact":"pass","outcome":"playable","evidence":"serve"}')
+        self.assertEqual(inspect_clip('film',1,'near',0,2)['outcome'],'playable')
         fetch.return_value = dict(done_reason='length')
         with self.assertRaises(ValueError):
             inspect_clip('film',1,'near',0,2)
