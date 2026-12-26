@@ -88,3 +88,24 @@ null for missing contacts. Inspect those moments before changing tags.
 An incomplete reference measures agreement only. Extra predictions can be
 genuine missed tags. Use fully reviewed matches held out from tuning to
 estimate accuracy.
+
+### Review uncertain attacks locally
+
+The audit also accepts a reviewed .sideout export as its second argument.
+Preview the queue from a scan folder containing game.json and segments.json.
+Add --run to sample film.mp4 at 9 fps with the local vision model.
+
+```sh
+.venv/bin/python companion/attack_review.py private/scan
+.venv/bin/python companion/attack_review.py private/scan --run --limit 4
+.venv/bin/python companion/attack_review.py private/scan --run --at 42.5 91
+```
+
+The queue prioritizes unclear contacts after sets, gaps after sets and quick
+attacks, using only scan events and court settings. A gap is an estimated
+time to inspect. Short intervals alone never remove a contact. Windows stop
+at set boundaries. Each JSON line describes one window and, with --run,
+a suggestion with separate contact and outcome fields. An attack can have
+an uncertain outcome. Other contacts have a null outcome. Check the film
+before accepting any suggestion. Nothing is written to the game or scan.
+Keep the output private. Inference defaults to four windows to bound cost.

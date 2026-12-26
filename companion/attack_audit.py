@@ -94,6 +94,16 @@ def audit(reference, predictions, tolerance=.5):
                 recall=counts['detected']/counts['reviewed'] if counts['reviewed'] else None)
 
 
+def read_reference(path):
+    if path.suffix != '.sideout':
+        return json.loads(path.read_text())
+    with path.open('rb') as f:
+        header = f.read(8)
+        if len(header) != 8 or not header.isdigit() or not 0 < int(header) <= 3000000:
+            raise ValueError('Invalid Sideout header')
+        return json.loads(f.read(int(header)))['g']
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('segments', type=Path)
@@ -102,7 +112,7 @@ def main():
     args = parser.parse_args()
     if not 0 <= args.tolerance <= 2:
         parser.error('Use a tolerance from 0 to 2 seconds.')
-    game = json.loads(args.reviewed.read_text())
+    game = read_reference(args.reviewed)
     raw = sorted((e for chunk in json.loads(args.segments.read_text()) for e in chunk),
                  key=lambda e: e[0])
     ref = contacts(game['rallies'])
