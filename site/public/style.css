@@ -61,3 +61,13 @@ a.buildLink:hover{background:#edf6ef;border-color:#81b09e}
 @media(max-width:850px){.buildGrid{grid-template-columns:minmax(0,1fr)}.builder main{padding-top:20px}.builder nav .brand{font-size:21px}.buildPreview #prompt{height:275px}.buildSelect{grid-template-columns:1fr}.buildGrid section{padding:16px}.buildPreview h2{font-size:19px}}
 
 .gate .ownerLink{margin:24px auto 0;border:0;background:transparent;text-decoration:underline;text-underline-offset:3px}
+
+#stillReview{margin-top:12px}
+#stillReview .split{flex-wrap:wrap;gap:6px}
+#stillReview [aria-pressed=true]{box-shadow:inset 0 0 0 2px #00805a;background:#e3f7ec;color:#123c31}
+.stillStrip{display:flex;gap:6px;margin-top:8px}
+.stillStrip button{flex:1;min-width:0;padding:4px;font-variant-numeric:tabular-nums}
+.stillStrip canvas{display:block;width:100%;height:auto;background:#102e29;border-radius:5px;margin-bottom:4px}
+.event:has(.showStill){grid-template-columns:70px 1fr 1.5fr auto auto auto}
+.focusedTouch{outline:2px solid #00805a;outline-offset:2px;border-radius:9px}
+@media(max-width:600px){.event:has(.showStill){grid-template-columns:66px 1fr 1.4fr;margin:14px 0}}
