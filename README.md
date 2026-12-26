@@ -61,3 +61,30 @@ python3.12 -m venv .venv
 ```
 
 Open [the helper](http://127.0.0.1:18764) to add a test clip. Manual review works without a model. Automatic suggestions require a local Ollama server at `127.0.0.1:11546` with `qwen3-vl:8b-instruct`. Check each draft against the video before approving. Reel rendering uses the macOS Arial Bold font. The helper stores new files under the ignored `companion/games/` directory. Do not sync test clips to the team library.
+
+## Audit attack detection offline
+
+Run from the repo root with companion dependencies installed. Use a scan cache and
+a separately reviewed copy of the **same film**, with the same start time and
+player IDs. Keep both files and the report outside version control.
+
+```sh
+.venv/bin/python companion/attack_audit.py private/segments.json private/reviewed.json --tolerance 0.5
+```
+
+This read-only command compares cached model output and the current rally
+assembler against the same reference. No video decoding or model calls are
+needed. It pairs all contacts chronologically within the tolerance in seconds,
+maximizing the number of pairs and then minimizing timing differences. Each
+contact can match once. Excluded reference rallies are omitted. Remove their
+corresponding predictions before interpreting extra detections on trimmed data.
+
+An attack is a kill, returned attack or attack error. Precision divides matched
+attacks by predicted attacks. Recall divides them by reviewed attacks. A match
+can still have the wrong outcome or player. Per-player counts use the reference
+identity. Discrepancies list seconds, player ID and action for both sides, with
+null for missing contacts. Inspect those moments before changing tags.
+
+An incomplete reference measures agreement only. Extra predictions can be
+genuine missed tags. Use fully reviewed matches held out from tuning to
+estimate accuracy.

@@ -1,0 +1,116 @@
+"""Read-only replay of cached contacts against a reviewed match."""
+import argparse
+import json
+from collections import Counter
+from pathlib import Path
+
+from reels import actions, assemble
+
+ATTACK = {'k', 'h', 'e'}
+
+
+def align(reference, predictions, tolerance):
+    """Match chronological contacts once each. Maximize matches, then minimize drift."""
+    n = len(predictions)
+    previous = [(0, 0)] * (n + 1)
+    steps = []
+    for time, _, _ in reference:
+        row = [(0, 0)]
+        moves = bytearray(n + 1)
+        for j, (stamp, _, _) in enumerate(predictions, 1):
+            best = previous[j]
+            if row[-1] > best:
+                best, moves[j] = row[-1], 1
+            delta = abs(time - stamp)
+            if delta <= tolerance:
+                count, score = previous[j-1]
+                candidate = count + 1, score - delta
+                if candidate > best:
+                    best, moves[j] = candidate, 2
+            row.append(best)
+        previous = row
+        steps.append(moves)
+    matches = {}
+    i, j = len(reference), n
+    while i and j:
+        move = steps[i-1][j]
+        if move == 2:
+            matches[i-1] = j-1
+        if move != 1:
+            i -= 1
+        if move:
+            j -= 1
+    return matches
+
+
+def contacts(rallies):
+    return sorted((e for r in rallies if r['w'] != 'R' for e in r['events']),
+                  key=lambda e: e[0])
+
+
+def audit(reference, predictions, tolerance=.5):
+    matched = align(reference, predictions, tolerance)
+    counts = Counter(predicted=sum(e[2] in ATTACK for e in predictions))
+    players = {}
+    for i, (_, player, code) in enumerate(reference):
+        if code not in ATTACK:
+            continue
+        line = players.setdefault(player, Counter())
+        line['reviewed'] += 1
+        if i not in matched:
+            line['missing'] += 1
+            continue
+        _, who, what = predictions[matched[i]]
+        if what not in ATTACK:
+            line['other_action'] += 1
+            continue
+        line['detected'] += 1
+        if what != code:
+            line['wrong_outcome'] += 1
+        if player != '?':
+            if who == '?':
+                line['unknown_player'] += 1
+            elif who != player:
+                line['wrong_player'] += 1
+            else:
+                line['correct_player'] += 1
+    for line in players.values():
+        counts.update(line)
+    # Keep unmatched predictions visible. They may be missing reference tags.
+    discrepancies = []
+    for i, event in enumerate(reference):
+        candidate = predictions[matched[i]] if i in matched else None
+        if event[2] in ATTACK or (candidate and candidate[2] in ATTACK):
+            if not candidate or event[2] != candidate[2] or (
+                    event[1] != '?' and event[1] != candidate[1]):
+                discrepancies.append(dict(reference=event, prediction=candidate))
+    used = set(matched.values())
+    for j, event in enumerate(predictions):
+        if j not in used and event[2] in ATTACK:
+            discrepancies.append(dict(reference=None, prediction=event))
+    discrepancies.sort(key=lambda pair: (pair['reference'] or pair['prediction'])[0])
+    return dict(totals=counts, players=players, discrepancies=discrepancies,
+                precision=counts['detected']/counts['predicted'] if counts['predicted'] else None,
+                recall=counts['detected']/counts['reviewed'] if counts['reviewed'] else None)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('segments', type=Path)
+    parser.add_argument('reviewed', type=Path)
+    parser.add_argument('--tolerance', type=float, default=.5)
+    args = parser.parse_args()
+    if not 0 <= args.tolerance <= 2:
+        parser.error('Use a tolerance from 0 to 2 seconds.')
+    game = json.loads(args.reviewed.read_text())
+    raw = sorted((e for chunk in json.loads(args.segments.read_text()) for e in chunk),
+                 key=lambda e: e[0])
+    ref = contacts(game['rallies'])
+    stages = {'raw': [e for e in raw if e[2] in actions],
+              'assembled': contacts(assemble(raw, game['sets']))}
+    print(json.dumps({key: audit(ref, rows, args.tolerance) for key, rows in stages.items()},
+                     indent=2))
+
+
+if __name__ == '__main__':
+    main()
