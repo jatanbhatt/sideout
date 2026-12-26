@@ -61,10 +61,17 @@ def candidates(game, raw):
     ordered = sorted(raw, key=lambda event: event[0])
     checks = {}
     for i, (t, _, code) in enumerate(ordered):
-        if code not in ('s1','s2','s3'):
+        if code not in ('s1','s2','s3','f'):
             continue
         limit = min([game['duration']] + [b for b in game.get('sets', []) if b > t])
         following = ordered[i+1] if i+1 < len(ordered) else None
+        if code == 'f':
+            # A quiet interval before the next dig may hide a net exchange.
+            if following and following[2] == 'd' and following[0] < limit:
+                gap = following[0]-t
+                if 5 <= gap <= 10:
+                    checks[round(following[0]-2.5, 2)] = 'gap_before_dig'
+            continue
         if following is None or following[0] >= limit or following[0]-t > 3:
             if t+1.2 < limit:
                 checks[t+1] = 'gap_after_set'
@@ -74,7 +81,7 @@ def candidates(game, raw):
             checks[stamp] = 'unclear_after_set'
         elif action in ('k','e','h') and stamp-t < 1.2:
             checks[stamp] = 'quick_attack'
-    priority = ['unclear_after_set','gap_after_set','quick_attack']
+    priority = ['unclear_after_set','gap_after_set','gap_before_dig','quick_attack']
     for t, reason in sorted(checks.items(), key=lambda x: (priority.index(x[1]),x[0])):
         yield dict(reason=reason, **window(game,t))
 

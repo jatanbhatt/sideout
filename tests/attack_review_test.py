@@ -6,7 +6,7 @@ import tempfile
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'companion'))
-from attack_audit import read_reference
+from attack_audit import read_reference, reviewed_scan
 from attack_review import candidates, inspect_clip, window
 
 
@@ -19,6 +19,20 @@ class ReviewTest(unittest.TestCase):
         queue = list(candidates(self.game, reversed(events)))
         self.assertEqual([(x['t'],x['reason']) for x in queue],
                          [(15,'unclear_after_set'),(9,'gap_after_set'),(3,'quick_attack')])
+
+    def test_gap_before_dig_requires_same_set_and_live_sequence(self):
+        events = [(2,'?','f'), (9,'?','d'), (26,'?','f'), (33,'?','d'),
+                  (40,'?','f'), (46,'?','opp'), (47,'?','d')]
+        self.assertEqual([x['t'] for x in candidates(self.game, events)], [6.5])
+
+    def test_review_preserves_identity_and_source(self):
+        raw = [[10,'a','u'], [14,'?','d']]
+        self.assertEqual(reviewed_scan(raw, [[10.1,'h'],[7,'k']]),
+                         [[7,'?','k'],[10,'a','h'],[14,'?','d']])
+        self.assertEqual(raw, [[10,'a','u'], [14,'?','d']])
+        for bad in [[[14,'k']], [[2,'e'],[2,'k']], [[1,'s1']], [[-1,'h']]]:
+            with self.assertRaises(ValueError):
+                reviewed_scan(raw, bad)
 
     def test_boundaries(self):
         self.assertEqual(window(self.game,30), dict(t=30,side='far',start=30,end=32))

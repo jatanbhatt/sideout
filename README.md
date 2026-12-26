@@ -109,3 +109,12 @@ a suggestion with separate contact and outcome fields. An attack can have
 an uncertain outcome. Other contacts have a null outcome. Check the film
 before accepting any suggestion. Nothing is written to the game or scan.
 Keep the output private. Inference defaults to four windows to bound cost.
+
+A five to ten second gap from a free ball to a dig within a set also queues
+a short window before the dig. Inspect the film to find the actual contact.
+For a separate assisted benchmark, pass `--decisions private/decisions.json`
+to attack_audit.py. Use a JSON array such as `[[12.3,"h"],[28,"e"]]`.
+Only enter reviewed attacks (h returned, e error, k kill). A single unclear
+contact within half a second keeps its time and player. An empty interval
+gets a new anonymous contact. Conflicts stop the replay. The reviewed
+metrics include human input and must be reported separately.

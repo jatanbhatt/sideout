@@ -104,11 +104,29 @@ def read_reference(path):
         return json.loads(f.read(int(header)))['g']
 
 
+def reviewed_scan(raw, decisions):
+    """Apply explicit film review to a copy. Never infer an outcome from a gap."""
+    rows = list(raw)
+    for stamp, code in decisions:
+        if not isinstance(stamp, (int, float)) or not 0 <= stamp < float('inf') or code not in ATTACK:
+            raise ValueError('Expected seconds and a reviewed attack code')
+        near = [i for i, event in enumerate(rows) if abs(event[0]-stamp) <= .5]
+        if not near:
+            rows.append([stamp, '?', code])
+        elif len(near) == 1 and rows[near[0]][2] == 'u':
+            time, player, _ = rows[near[0]]
+            rows[near[0]] = [time, player, code]
+        else:
+            raise ValueError(f'Conflicting contact near {stamp}')
+    return sorted(rows, key=lambda event: event[0])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('segments', type=Path)
     parser.add_argument('reviewed', type=Path)
     parser.add_argument('--tolerance', type=float, default=.5)
+    parser.add_argument('--decisions', type=Path, help='JSON list of [seconds, attack code] pairs')
     args = parser.parse_args()
     if not 0 <= args.tolerance <= 2:
         parser.error('Use a tolerance from 0 to 2 seconds.')
@@ -118,6 +136,10 @@ def main():
     ref = contacts(game['rallies'])
     stages = {'raw': [e for e in raw if e[2] in actions],
               'assembled': contacts(assemble(raw, game['sets']))}
+    if args.decisions:
+        revised = reviewed_scan(raw, json.loads(args.decisions.read_text()))
+        stages['reviewed_raw'] = [e for e in revised if e[2] in actions]
+        stages['reviewed_assembled'] = contacts(assemble(revised, game['sets']))
     print(json.dumps({key: audit(ref, rows, args.tolerance) for key, rows in stages.items()},
                      indent=2))
 
