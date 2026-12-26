@@ -122,3 +122,21 @@ codes from site/app/api/room/labels.json. A single unclear contact within
 half a second keeps its time and player. An empty interval gets a new anonymous
 contact. Conflicts with existing labels stop replay. Keep assisted metrics
 separate and all match inputs and reports private.
+
+### Experimental contextual detection
+
+For a new local scan, set `SIDEOUT_CONTEXT_SCAN=1` when starting the
+companion. This opts into local model inference and adds up to one second
+on either side of each six-second window. Each window owns only its center
+interval. A set change splits the input and resets side and rally context.
+The detector requests incoming ball, outgoing flight, teammate options
+and immediate outcome for each observed contact. Unseen endings can remain
+unclear. The sequence pass never inserts a contact.
+
+Experimental observations use context-segments.json separately from
+segments.json. Keep the same setting while resuming. Use a separate test
+game to protect manual edits. With either cache, the offline audit compares
+raw and assembled predictions with sequence_raw and sequence_assembled
+using the same reference. Replaying a cache measures sequence changes only.
+Compare fresh scans to evaluate the visual classifier. This experiment
+has no measured accuracy gain yet.

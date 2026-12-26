@@ -5,6 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 from reels import actions, assemble
+from context_detection import reconcile
 
 from action_types import FAMILY, GROUPS
 
@@ -155,6 +156,9 @@ def main():
     ref = contacts(game['rallies'])
     stages = {'raw': [e for e in raw if e[2] in actions],
               'assembled': contacts(assemble(raw, game['sets']))}
+    contextual = reconcile(raw, game['sets'])
+    stages['sequence_raw'] = [e for e in contextual if e[2] in actions]
+    stages['sequence_assembled'] = contacts(assemble(contextual, game['sets']))
     if args.decisions:
         revised = reviewed_scan(raw, json.loads(args.decisions.read_text()))
         stages['reviewed_raw'] = [e for e in revised if e[2] in actions]
