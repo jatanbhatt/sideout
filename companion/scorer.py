@@ -1,4 +1,6 @@
 from reels import *
+import context_detection as detector
+import hybrid
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import os,sys,socket,threading,uuid,re,mimetypes,urllib.parse,hashlib,traceback
 from concurrent.futures import ThreadPoolExecutor
@@ -50,30 +52,39 @@ def process(g,kind):
   if pending.exists():pending.unlink()
   if kind=='scan':
    if not ready():raise RuntimeError('Model unavailable. Restart the Mac helper or switch to manual review.')
-   d=g['duration'];cache=folder/'segments.json'
+   selective=os.getenv('SIDEOUT_HYBRID_SCAN')=='1'
+   context=not selective and os.getenv('SIDEOUT_CONTEXT_SCAN')=='1'
+   d=g['duration'];cache=folder/('context-segments.json' if context else 'segments.json')
    chunks=read(cache) if cache.exists() else []
    g['status']='scan'
    while len(chunks)*6<d-.1:
     if (folder/'stop').exists():break
     start=len(chunks)*6
     g['progress']=round(100*start/d);save(g,f"Reading film · {int(start//60)}:{int(start%60):02d} of {int(d//60)}:{int(d%60):02d}")
-    frames=sample(film,start,min(6,d-start))
-    side=g['side']
-    if g.get('swap') and sum(t<=start for t in g['sets'])%2:side='far' if side=='near' else 'near'
-    events=[]
-    if len(frames)>=2:
-     for retry in range(2):
-      try:
-       pred=analyze(frames,g['players'],side)
-       for e in pred:
-        t=round(start+e['frame']/3,2)
-        if 0<=e['frame']<len(frames) and t<d:events.append([t,e['player'],e['action']])
-       break
-      except (ValueError,KeyError):
-       if retry:g.setdefault('skipped',[]).append(start)
+    if context:
+     events=detector.scan_interval(g,film,start,start+6)
+    else:
+     frames=sample(film,start,min(6,d-start))
+     side=g['side']
+     if g.get('swap') and sum(t<=start for t in g['sets'])%2:side='far' if side=='near' else 'near'
+     events=[]
+     if len(frames)>=2:
+      for retry in range(2):
+       try:
+        pred=analyze(frames,g['players'],side,allow_unclear=selective)
+        for e in pred:
+         t=round(start+e['frame']/3,2)
+         if 0<=e['frame']<len(frames) and t<d:events.append([t,e['player'],e['action']])
+        break
+       except (ValueError,KeyError):
+        if retry:g.setdefault('skipped',[]).append(start)
     chunks.append(events);write(cache,chunks)
-    g['rallies']=assemble(sum(chunks,[]),g['sets'])
+    if not context:g['rallies']=assemble(sum(chunks,[]),g['sets'])
+   if context:g['rallies']=assemble(detector.reconcile(sum(chunks,[]),g['sets']),g['sets'])
    g['incomplete']=len(chunks)*6<d-.1
+   if selective and not g['incomplete']:
+    save(g,'Checking unclear contacts')
+    g['rallies']=assemble(hybrid.refine(g,folder,sum(chunks,[])),g['sets'])
   validate(g)
   g['status']='render';save(g,'Building player reels')
   render(g,film,folder/'reels')

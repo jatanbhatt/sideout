@@ -79,7 +79,7 @@ def assemble(log,sets):
   if a=='opp' or a.startswith('p'):cur['serve']='them'
   if a in actions:
    ev=cur['events']
-   if ev and (t-ev[-1][0]<0.42 or (ev[-1][1]==p and t-ev[-1][0]<1.2)) and a!='b':continue
+   if ev and (t-ev[-1][0]<0.42 or (p!='?' and ev[-1][1]==p and t-ev[-1][0]<1.2)) and a!='b':continue
    ev.append([t,p,a])
   last=t
   if a in ('win','loss','a','k','e','b','p0','x','s0'):
